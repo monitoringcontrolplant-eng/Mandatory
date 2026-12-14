@@ -19,7 +19,7 @@
     .badge-close { background-color: #198754; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .badge-plan { background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .chart-box { position: relative; height: 260px; width: 100%; }
-    .chart-box-lg { position: relative; height: 300px; width: 100%; }
+    .chart-box-lg { position: relative; height: 320px; width: 100%; }
 
     /* Perbaikan header tabel agar nempel rapi tanpa ngambang */
     .table-scroll-box {
@@ -43,7 +43,7 @@
     <h5 class="m-0 fw-bold">DASHBOARD MONITORING - MANDATORY PROGRAM</h5>
     <small class="text-dark" id="lastUpdateText">Memuat sinkronisasi data...</small>
   </div>
-  <div class="d-flex flex-wrap gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2">
     <select id="filterPit" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
       <option value="">Semua PIT</option>
       <option value="BLP">PIT BLP</option>
@@ -61,6 +61,16 @@
       <option value="OPEN">OPEN</option>
       <option value="CLOSE">CLOSE</option>
     </select>
+    <select id="filterYear" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Tahun</option>
+    </select>
+    <select id="filterMonth" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Bulan</option>
+    </select>
+    <div class="d-flex align-items-center bg-white rounded px-2 py-1 border">
+      <label for="filterCutoffDate" class="small fw-bold text-dark me-1 mb-0 text-nowrap">Cut-Off Tgl:</label>
+      <input type="date" id="filterCutoffDate" class="form-control form-control-sm border-0 p-0 fw-bold" style="width: auto;" onchange="applyFilters()">
+    </div>
     <select id="filterMandatory" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
       <option value="">Semua Item Mandatory Aktif</option>
       <option value="FLUSHING FUEL">FLUSHING FUEL</option>
@@ -74,6 +84,7 @@
       <option value="PH COOLANT">PH COOLANT</option>
       <option value="PENGECEKAN BATTERY">PENGECEKAN BATTERY</option>
     </select>
+    <button class="btn btn-outline-dark btn-sm fw-bold" onclick="resetFilters()" title="Reset semua filter">Reset</button>
     <button class="btn btn-dark btn-sm fw-bold" onclick="loadData()">Refresh Data</button>
   </div>
 </div>
@@ -183,7 +194,10 @@
   <div class="row g-3 mb-4">
     <div class="col-12">
       <div class="card shadow-sm">
-        <div class="card-header bg-white fw-bold small">Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN / PLANNING)</div>
+        <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>Monitoring Pencapaian per Item Mandatory Aktif (Warna Solid = CLOSE / DONE · Warna Transparan/Aksen = OPEN / PLANNING)</span>
+          <span class="badge bg-light text-dark border">Palet Multi-Warna Elegan</span>
+        </div>
         <div class="card-body">
           <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
         </div>
@@ -225,22 +239,41 @@
 <script>
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
 
-  // Hanya item mandatory yang tidak di-hide di spreadsheet
+  // Hanya item mandatory yang tidak di-hide di spreadsheet + palet warna elegan berbeda tiap item
   const MANDATORY_CONFIG = [
-    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12 },
-    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14 },
-    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16 },
-    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18 },
-    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20 },
-    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22 },
-    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24 },
-    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30 },
-    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34 },
-    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38 }
+    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12, closeColor: "#0d9488", openColor: "#99f6e4", borderColor: "#0f766e" },
+    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14, closeColor: "#2563eb", openColor: "#bfdbfe", borderColor: "#1d4ed8" },
+    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16, closeColor: "#7c3aed", openColor: "#ddd6fe", borderColor: "#6d28d9" },
+    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18, closeColor: "#db2777", openColor: "#fbcfe8", borderColor: "#be185d" },
+    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20, closeColor: "#d97706", openColor: "#fde68a", borderColor: "#b45309" },
+    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22, closeColor: "#059669", openColor: "#a7f3d0", borderColor: "#047857" },
+    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24, closeColor: "#e11d48", openColor: "#fecdd3", borderColor: "#be123c" },
+    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30, closeColor: "#0284c7", openColor: "#bae6fd", borderColor: "#0369a1" },
+    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34, closeColor: "#4f46e5", openColor: "#c7d2fe", borderColor: "#4338ca" },
+    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38, closeColor: "#65a30d", openColor: "#d9f99d", borderColor: "#4d7c0f" }
   ];
 
   const CLOSE_TOKENS = ["CLOSE", "CLOSED", "DONE", "OK", "COMPLETE", "COMPLETED", "SELESAI"];
   const OPEN_TOKENS = ["OPEN", "PLANNING", "PLAN", "UNCOMPLETE", "PENDING", "BELUM"];
+
+  const MONTH_NAMES_ID = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const MONTH_SHORT_MAP = {
+    jan: 0, januari: 0,
+    feb: 1, februari: 1,
+    mar: 2, maret: 2,
+    apr: 3, april: 3,
+    may: 4, mei: 4,
+    jun: 5, juni: 5,
+    jul: 6, juli: 6,
+    aug: 7, agu: 7, agustus: 7,
+    sep: 8, sept: 8, september: 8,
+    oct: 9, okt: 9, oktober: 9,
+    nov: 10, november: 10,
+    dec: 11, des: 11, desember: 11
+  };
 
   let allData = [];
   let chartStatusInstance = null;
@@ -249,6 +282,104 @@
   let chartMandatoryInstance = null;
 
   window.onload = loadData;
+
+  function parseDateValue(rawDate) {
+    const str = (rawDate || '').trim();
+    if (!str) return null;
+
+    // Format DD-MMM-YYYY atau DD/MMM/YYYY (contoh: 14-Dec-2026)
+    const namedMatch = str.match(/^(\d{1,2})[-/\s]([A-Za-z]+)[-/\s](\d{4})$/);
+    if (namedMatch) {
+      const day = parseInt(namedMatch[1], 10);
+      const monKey = namedMatch[2].toLowerCase();
+      const year = parseInt(namedMatch[3], 10);
+      const monthIdx = MONTH_SHORT_MAP[monKey];
+      if (monthIdx !== undefined) {
+        return new Date(year, monthIdx, day);
+      }
+    }
+
+    // Format YYYY-MM-DD
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (isoMatch) {
+      return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
+    }
+
+    // Format DD/MM/YYYY atau DD-MM-YYYY
+    const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+    if (dmyMatch) {
+      const a = parseInt(dmyMatch[1], 10);
+      const b = parseInt(dmyMatch[2], 10);
+      const y = parseInt(dmyMatch[3], 10);
+      if (b >= 1 && b <= 12) {
+        return new Date(y, b - 1, a);
+      }
+    }
+
+    const fallback = new Date(str);
+    return isNaN(fallback.getTime()) ? null : new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+  }
+
+  function formatYearKey(dateObj) {
+    if (!dateObj) return "";
+    return String(dateObj.getFullYear());
+  }
+
+  function formatMonthKey(dateObj) {
+    if (!dateObj) return "";
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    return m;
+  }
+
+  function formatMonthLabel(monthCode) {
+    const idx = parseInt(monthCode, 10) - 1;
+    return MONTH_NAMES_ID[idx] || monthCode;
+  }
+
+  function populatePeriodFilters(data) {
+    const yearSelect = document.getElementById("filterYear");
+    const monthSelect = document.getElementById("filterMonth");
+    const prevYear = yearSelect.value;
+    const prevMonth = monthSelect.value;
+
+    const uniqueYears = Array.from(new Set(data.map(d => d.yearKey).filter(Boolean))).sort().reverse();
+    const uniqueMonths = Array.from(new Set(data.map(d => d.monthKey).filter(Boolean))).sort();
+
+    yearSelect.innerHTML = '<option value="">Semua Tahun</option>';
+    uniqueYears.forEach(yr => {
+      const opt = document.createElement("option");
+      opt.value = yr;
+      opt.textContent = `Tahun ${yr}`;
+      yearSelect.appendChild(opt);
+    });
+
+    monthSelect.innerHTML = '<option value="">Semua Bulan</option>';
+    uniqueMonths.forEach(mk => {
+      const opt = document.createElement("option");
+      opt.value = mk;
+      opt.textContent = formatMonthLabel(mk);
+      monthSelect.appendChild(opt);
+    });
+
+    if (prevYear && uniqueYears.includes(prevYear)) {
+      yearSelect.value = prevYear;
+    }
+    if (prevMonth && uniqueMonths.includes(prevMonth)) {
+      monthSelect.value = prevMonth;
+    }
+  }
+
+  function resetFilters() {
+    document.getElementById("filterPit").value = "";
+    document.getElementById("filterSection").value = "";
+    document.getElementById("filterStatus").value = "";
+    document.getElementById("filterYear").value = "";
+    document.getElementById("filterMonth").value = "";
+    document.getElementById("filterCutoffDate").value = "";
+    document.getElementById("filterMandatory").value = "";
+    document.getElementById("searchInput").value = "";
+    applyFilters();
+  }
 
   function normalizeState(val) {
     const v = (val || '').trim().toUpperCase();
@@ -358,19 +489,28 @@
 
         allData = rows.slice(headerIndex + 1)
           .filter(r => r[1] && r[2])
-          .map(r => ({
-            tgl: (r[1] || '').trim(),
-            unit: (r[2] || '').trim(),
-            pit: (r[3] || '').trim().toUpperCase(),
-            model: (r[4] || '').trim(),
-            section: (r[5] || '').trim().toUpperCase(),
-            ps: (r[7] || '').trim().toUpperCase(),
-            status: (r[8] || '').trim().toUpperCase(),
-            pscs: (r[9] || '').trim().toUpperCase(),
-            action: (r[11] || '-').trim(),
-            mandatory: extractMandatoryData(r, colMap)
-          }))
+          .map(r => {
+            const tglStr = (r[1] || '').trim();
+            const parsedDate = parseDateValue(tglStr);
+            return {
+              tgl: tglStr,
+              parsedDate,
+              yearKey: formatYearKey(parsedDate),
+              monthKey: formatMonthKey(parsedDate),
+              unit: (r[2] || '').trim(),
+              pit: (r[3] || '').trim().toUpperCase(),
+              model: (r[4] || '').trim(),
+              section: (r[5] || '').trim().toUpperCase(),
+              ps: (r[7] || '').trim().toUpperCase(),
+              status: (r[8] || '').trim().toUpperCase(),
+              pscs: (r[9] || '').trim().toUpperCase(),
+              action: (r[11] || '-').trim(),
+              mandatory: extractMandatoryData(r, colMap)
+            };
+          })
           .reverse();
+
+        populatePeriodFilters(allData);
 
         document.getElementById('lastUpdateText').innerText =
           "Terhubung ke Tab INPUT | Total baris terbaca: " + allData.length + " | Update terakhir: " + new Date().toLocaleTimeString('id-ID');
@@ -387,13 +527,25 @@
     const pitVal = document.getElementById('filterPit').value;
     const secVal = document.getElementById('filterSection').value;
     const statVal = document.getElementById('filterStatus').value;
+    const yearVal = document.getElementById('filterYear').value;
+    const monthVal = document.getElementById('filterMonth').value;
+    const cutoffVal = document.getElementById('filterCutoffDate').value;
     const mandVal = document.getElementById('filterMandatory').value;
     const keyword = document.getElementById('searchInput').value.toLowerCase();
+
+    const cutoffDate = cutoffVal ? parseDateValue(cutoffVal) : null;
 
     const filtered = allData.filter(d => {
       const matchPit = !pitVal || d.pit === pitVal;
       const matchSec = !secVal || d.section === secVal;
       const matchStat = !statVal || d.status === statVal;
+      const matchYear = !yearVal || d.yearKey === yearVal;
+      const matchMonth = !monthVal || d.monthKey === monthVal;
+
+      let matchCutoff = true;
+      if (cutoffDate) {
+        matchCutoff = Boolean(d.parsedDate) && d.parsedDate.getTime() <= cutoffDate.getTime();
+      }
 
       const mandEntries = Object.values(d.mandatory);
       const matchMand = !mandVal || (d.mandatory[mandVal] && d.mandatory[mandVal].hasAnyValue);
@@ -410,7 +562,7 @@
         d.action.toLowerCase().includes(keyword) ||
         mandText.includes(keyword);
 
-      return matchPit && matchSec && matchStat && matchMand && matchKey;
+      return matchPit && matchSec && matchStat && matchYear && matchMonth && matchCutoff && matchMand && matchKey;
     });
 
     updateKPI(filtered, mandVal);
@@ -525,22 +677,66 @@
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
     );
 
+    const closeColors = chartItems.map(item => item.closeColor);
+    const openColors = chartItems.map(item => item.openColor);
+    const borderColors = chartItems.map(item => item.borderColor);
+
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
       type: 'bar',
       data: {
         labels: mandLabels,
         datasets: [
-          { label: 'CLOSE / DONE', data: mandCloseSeries, backgroundColor: '#198754' },
-          { label: 'OPEN / PLANNING', data: mandOpenSeries, backgroundColor: '#dc3545' }
+          {
+            label: 'CLOSE / DONE',
+            data: mandCloseSeries,
+            backgroundColor: closeColors,
+            borderColor: borderColors,
+            borderWidth: 1.5,
+            borderRadius: 5
+          },
+          {
+            label: 'OPEN / PLANNING',
+            data: mandOpenSeries,
+            backgroundColor: openColors,
+            borderColor: borderColors,
+            borderWidth: 1.5,
+            borderRadius: 5
+          }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              generateLabels: function(chart) {
+                return [
+                  {
+                    text: 'CLOSE / DONE (Warna Utama Tiap Item)',
+                    fillStyle: '#0d9488',
+                    strokeStyle: '#0f766e',
+                    lineWidth: 1.5,
+                    hidden: !chart.isDatasetVisible(0),
+                    datasetIndex: 0
+                  },
+                  {
+                    text: 'OPEN / PLANNING (Warna Pastel Tiap Item)',
+                    fillStyle: '#fde68a',
+                    strokeStyle: '#b45309',
+                    lineWidth: 1.5,
+                    hidden: !chart.isDatasetVisible(1),
+                    datasetIndex: 1
+                  }
+                ];
+              }
+            }
+          }
+        },
         scales: {
-          x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10 } } },
+          x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
           y: { beginAtZero: true }
         }
       }
