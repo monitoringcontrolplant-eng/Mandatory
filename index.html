@@ -105,7 +105,7 @@
     </div>
     <div class="col-md-4">
       <div class="card shadow-sm h-100">
-        <div class="card-header bg-white fw-bold small">Distribusi per PIT & Tipe PS</div>
+        <div class="card-header bg-white fw-bold small">Distribusi per PIT</div>
         <div class="card-body">
           <div class="chart-box"><canvas id="chartPit"></canvas></div>
         </div>
@@ -143,7 +143,8 @@
 </div>
 
 <script>
-  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?output=csv";
+  // URL CSV langsung dikunci ke gid=0 (Tab INPUT)
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
   
   let allData = [];
   let chartStatusInstance = null;
@@ -154,7 +155,7 @@
 
   function loadData() {
     const tbody = document.getElementById('tableBody');
-    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">Menarik data terbaru dari Spreadsheet...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">Menarik data terbaru dari tab INPUT...</td></tr>';
 
     const freshUrl = CSV_URL + "&t=" + new Date().getTime();
 
@@ -163,7 +164,7 @@
       skipEmptyLines: true,
       complete: function(results) {
         const rows = results.data;
-        let headerIndex = rows.findIndex(r => r.includes("TGL") && r.includes("UNIT"));
+        let headerIndex = rows.findIndex(r => r.some(cell => (cell || '').trim() === "TGL") && r.some(cell => (cell || '').trim() === "UNIT"));
         if (headerIndex === -1) headerIndex = 3;
 
         allData = rows.slice(headerIndex + 1)
@@ -182,12 +183,12 @@
           .reverse();
 
         document.getElementById('lastUpdateText').innerText =
-          "Terhubung ke Spreadsheet | Total baris terbaca: " + allData.length + " | Update terakhir: " + new Date().toLocaleTimeString('id-ID');
+          "Terhubung ke Tab INPUT | Total baris terbaca: " + allData.length + " | Update terakhir: " + new Date().toLocaleTimeString('id-ID');
 
         applyFilters();
       },
       error: function() {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Gagal membaca CSV. Pastikan tab INPUT yang dipublikasikan ke web.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Gagal membaca CSV. Pastikan spreadsheet masih berstatus Publish to the web.</td></tr>';
       }
     });
   }
@@ -227,7 +228,6 @@
   }
 
   function updateCharts(data) {
-    // 1. Grafik Status PS vs PSCS
     const psClose = data.filter(d => d.status === 'CLOSE').length;
     const psOpen = data.filter(d => d.status === 'OPEN').length;
     const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
@@ -246,7 +246,6 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
     });
 
-    // 2. Grafik Section (A2B, WHEEL, SUPPORT)
     const sections = ['A2B', 'WHEEL', 'SUPPORT'];
     const secClose = sections.map(s => data.filter(d => d.section === s && d.status === 'CLOSE').length);
     const secOpen = sections.map(s => data.filter(d => d.section === s && d.status === 'OPEN').length);
@@ -264,7 +263,6 @@
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
     });
 
-    // 3. Grafik Distribusi PIT
     const pits = ['BLP', 'STK', 'HRM'];
     const pitCounts = pits.map(p => data.filter(d => d.pit === p).length);
 
