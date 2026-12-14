@@ -18,8 +18,8 @@
     .badge-open { background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .badge-close { background-color: #198754; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .badge-plan { background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
-    .chart-box { position: relative; height: 260px; width: 100%; }
-    .chart-box-lg { position: relative; height: 320px; width: 100%; }
+    .chart-box { position: relative; height: 270px; width: 100%; }
+    .chart-box-lg { position: relative; height: 330px; width: 100%; }
 
     /* Perbaikan header tabel agar nempel rapi tanpa ngambang */
     .table-scroll-box {
@@ -235,6 +235,62 @@
 
 <script>
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
+
+  // Plugin label angka langsung di atas batang grafik bar
+  const barDataLabelsPlugin = {
+    id: 'barDataLabelsPlugin',
+    afterDatasetsDraw(chart) {
+      if (chart.config.type !== 'bar') return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 10px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach((barElement, index) => {
+          const val = Number(dataset.data[index] || 0);
+          if (val <= 0) return;
+          ctx.fillStyle = '#212529';
+          ctx.fillText(val.toLocaleString('id-ID'), barElement.x, barElement.y - 3);
+        });
+      });
+
+      ctx.restore();
+    }
+  };
+
+  // Plugin label angka langsung pada bagian doughnut chart
+  const doughnutDataLabelsPlugin = {
+    id: 'doughnutDataLabelsPlugin',
+    afterDatasetsDraw(chart) {
+      if (chart.config.type !== 'doughnut') return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 11px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach((arcElement, index) => {
+          const val = Number(dataset.data[index] || 0);
+          if (val <= 0) return;
+          const pos = arcElement.tooltipPosition();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+          ctx.shadowBlur = 3;
+          ctx.fillText(val.toLocaleString('id-ID'), pos.x, pos.y);
+          ctx.shadowBlur = 0;
+        });
+      });
+
+      ctx.restore();
+    }
+  };
 
   // Hanya item mandatory yang tidak di-hide di spreadsheet
   const MANDATORY_CONFIG = [
@@ -615,6 +671,7 @@
     const psOpen = data.filter(d => d.status === 'OPEN').length;
     const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
     const pscsOpen = data.filter(d => d.pscs === 'OPEN').length;
+    const maxStatusVal = Math.max(psClose, psOpen, pscsClose, pscsOpen, 5);
 
     if (chartStatusInstance) chartStatusInstance.destroy();
     chartStatusInstance = new Chart(document.getElementById('chartStatus'), {
@@ -622,16 +679,24 @@
       data: {
         labels: ['STATUS PS', 'STATUS PSCS'],
         datasets: [
-          { label: 'CLOSE', data: [psClose, pscsClose], backgroundColor: '#198754' },
-          { label: 'OPEN', data: [psOpen, pscsOpen], backgroundColor: '#dc3545' }
+          { label: 'CLOSE', data: [psClose, pscsClose], backgroundColor: '#198754', borderRadius: 4 },
+          { label: 'OPEN', data: [psOpen, pscsOpen], backgroundColor: '#dc3545', borderRadius: 4 }
         ]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      plugins: [barDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, suggestedMax: Math.ceil(maxStatusVal * 1.15) } }
+      }
     });
 
     const sections = ['A2B', 'WHEEL', 'SUPPORT'];
     const secClose = sections.map(s => data.filter(d => d.section === s && d.status === 'CLOSE').length);
     const secOpen = sections.map(s => data.filter(d => d.section === s && d.status === 'OPEN').length);
+    const maxSecVal = Math.max(...secClose, ...secOpen, 5);
 
     if (chartSectionInstance) chartSectionInstance.destroy();
     chartSectionInstance = new Chart(document.getElementById('chartSection'), {
@@ -639,11 +704,18 @@
       data: {
         labels: sections,
         datasets: [
-          { label: 'CLOSE', data: secClose, backgroundColor: '#0d6efd' },
-          { label: 'OPEN', data: secOpen, backgroundColor: '#ffc107' }
+          { label: 'CLOSE', data: secClose, backgroundColor: '#0d6efd', borderRadius: 4 },
+          { label: 'OPEN', data: secOpen, backgroundColor: '#ffc107', borderRadius: 4 }
         ]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      plugins: [barDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, suggestedMax: Math.ceil(maxSecVal * 1.15) } }
+      }
     });
 
     const pits = ['BLP', 'STK', 'HRM'];
@@ -659,6 +731,7 @@
           backgroundColor: ['#0d6efd', '#198754', '#fd7e14']
         }]
       },
+      plugins: [doughnutDataLabelsPlugin],
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
     });
 
@@ -673,6 +746,7 @@
     const mandOpenSeries = chartItems.map(item =>
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
     );
+    const maxMandVal = Math.max(...mandCloseSeries, ...mandOpenSeries, 5);
 
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
@@ -698,13 +772,15 @@
           }
         ]
       },
+      plugins: [barDataLabelsPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
         plugins: { legend: { position: 'bottom' } },
         scales: {
           x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
-          y: { beginAtZero: true }
+          y: { beginAtZero: true, suggestedMax: Math.ceil(maxMandVal * 1.15) }
         }
       }
     });
