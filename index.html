@@ -14,14 +14,17 @@
     .kpi-card.close-card { border-left-color: #198754; }
     .kpi-card.open-card { border-left-color: #dc3545; }
     .kpi-card.pct-card { border-left-color: #ffc107; }
+    .kpi-card.mand-card { border-left-color: #6f42c1; }
     .badge-open { background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .badge-close { background-color: #198754; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+    .badge-plan { background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .chart-box { position: relative; height: 260px; width: 100%; }
-    
+    .chart-box-lg { position: relative; height: 300px; width: 100%; }
+
     /* Perbaikan header tabel agar nempel rapi tanpa ngambang */
     .table-scroll-box {
       max-height: 500px;
-      overflow-y: auto;
+      overflow: auto;
       position: relative;
     }
     .table-scroll-box thead th {
@@ -58,13 +61,26 @@
       <option value="OPEN">OPEN</option>
       <option value="CLOSE">CLOSE</option>
     </select>
+    <select id="filterMandatory" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Item Mandatory Aktif</option>
+      <option value="FLUSHING FUEL">FLUSHING FUEL</option>
+      <option value="PPE">PPE</option>
+      <option value="PPM E/G">PPM E/G</option>
+      <option value="PPM T/M">PPM T/M</option>
+      <option value="PPU">PPU</option>
+      <option value="PPA">PPA</option>
+      <option value="PPH">PPH</option>
+      <option value="CLEANING AIR CLEANER">CLEANING AIR CLEANER</option>
+      <option value="PH COOLANT">PH COOLANT</option>
+      <option value="PENGECEKAN BATTERY">PENGECEKAN BATTERY</option>
+    </select>
     <button class="btn btn-dark btn-sm fw-bold" onclick="loadData()">Refresh Data</button>
   </div>
 </div>
 
 <div class="container-fluid px-4">
-  <!-- Kartu Ringkasan KPI -->
-  <div class="row g-3 mb-4">
+  <!-- Kartu Ringkasan KPI PS -->
+  <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
       <div class="card kpi-card shadow-sm h-100">
         <div class="card-body">
@@ -99,7 +115,43 @@
     </div>
   </div>
 
-  <!-- Bagian Grafik -->
+  <!-- Kartu Ringkasan KPI Mandatory Aktif -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card mand-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold" id="kpiMandTitle">MANDATORY PLAN (ITEM AKTIF)</div>
+          <h3 class="fw-bold mb-0 mt-1" style="color: #6f42c1;" id="kpiMandPlan">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card close-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">MANDATORY CLOSE / DONE</div>
+          <h3 class="fw-bold text-success mb-0 mt-1" id="kpiMandClose">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card open-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">MANDATORY OPEN / PLANNING</div>
+          <h3 class="fw-bold text-danger mb-0 mt-1" id="kpiMandOpen">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card pct-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">ACHIEVEMENT MANDATORY (%)</div>
+          <h3 class="fw-bold text-primary mb-0 mt-1" id="kpiMandPct">0%</h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bagian Grafik PS -->
   <div class="row g-3 mb-4">
     <div class="col-md-4">
       <div class="card shadow-sm h-100">
@@ -127,11 +179,23 @@
     </div>
   </div>
 
+  <!-- Bagian Grafik Item Mandatory Aktif -->
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold small">Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN / PLANNING)</div>
+        <div class="card-body">
+          <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tabel Monitoring Data -->
   <div class="card shadow-sm mb-4">
     <div class="card-header bg-primary text-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span>Detail Monitoring Data (Menampilkan 150 Data Terbaru Sesuai Filter)</span>
-      <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width: 260px;" placeholder="Cari Unit / Model / Action..." onkeyup="applyFilters()">
+      <span>Detail Monitoring Data & Mandatory Aktif (Menampilkan 150 Data Terbaru Sesuai Filter)</span>
+      <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Cari Unit / Model / Action / Mandatory..." onkeyup="applyFilters()">
     </div>
     <div class="card-body p-0 table-responsive table-scroll-box">
       <table class="table table-bordered table-hover table-sm small align-middle mb-0">
@@ -145,11 +209,13 @@
             <th>PS TIPE</th>
             <th>STATUS PS</th>
             <th>STATUS PSCS</th>
-            <th class="pe-3">RECOMMENDED ACTION</th>
+            <th>RECOMMENDED ACTION</th>
+            <th>RINGKASAN MANDATORY</th>
+            <th class="pe-3">DETAIL MANDATORY TERPILIH</th>
           </tr>
         </thead>
         <tbody id="tableBody">
-          <tr><td colspan="9" class="text-center py-4">Memuat data dari Spreadsheet...</td></tr>
+          <tr><td colspan="11" class="text-center py-4">Memuat data dari Spreadsheet...</td></tr>
         </tbody>
       </table>
     </div>
@@ -158,17 +224,125 @@
 
 <script>
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
-  
+
+  // Hanya item mandatory yang tidak di-hide di spreadsheet
+  const MANDATORY_CONFIG = [
+    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12 },
+    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14 },
+    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16 },
+    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18 },
+    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20 },
+    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22 },
+    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24 },
+    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30 },
+    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34 },
+    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38 }
+  ];
+
+  const CLOSE_TOKENS = ["CLOSE", "CLOSED", "DONE", "OK", "COMPLETE", "COMPLETED", "SELESAI"];
+  const OPEN_TOKENS = ["OPEN", "PLANNING", "PLAN", "UNCOMPLETE", "PENDING", "BELUM"];
+
   let allData = [];
   let chartStatusInstance = null;
   let chartSectionInstance = null;
   let chartPitInstance = null;
+  let chartMandatoryInstance = null;
 
   window.onload = loadData;
 
+  function normalizeState(val) {
+    const v = (val || '').trim().toUpperCase();
+    if (!v) return "NONE";
+    if (CLOSE_TOKENS.some(t => v === t || v.includes("CLOSE") || v.includes("DONE") || v.includes("SELESAI"))) {
+      return "CLOSE";
+    }
+    if (OPEN_TOKENS.some(t => v === t || v.includes("OPEN") || v.includes("PLAN"))) {
+      return "OPEN";
+    }
+    return "FILLED";
+  }
+
+  function buildColumnIndexMap(rows, headerIndex) {
+    const map = {};
+    const groupRow = headerIndex > 0 ? rows[headerIndex - 1] : [];
+    const subRow = rows[headerIndex] || [];
+
+    MANDATORY_CONFIG.forEach(item => {
+      let foundStart = -1;
+      for (let c = 0; c < groupRow.length; c++) {
+        const gText = (groupRow[c] || '').trim().toUpperCase();
+        if (gText === item.key) {
+          foundStart = c;
+          break;
+        }
+      }
+
+      const start = foundStart !== -1 ? foundStart : item.startIdx;
+      const fields = {};
+      item.subCols.forEach((subName, offset) => {
+        const idx = start + offset;
+        const actualHeader = (subRow[idx] || subName).trim();
+        fields[subName] = { index: idx, header: actualHeader };
+      });
+
+      map[item.key] = fields;
+    });
+
+    return map;
+  }
+
+  function extractMandatoryData(row, colMap) {
+    const result = {};
+
+    MANDATORY_CONFIG.forEach(item => {
+      const fields = colMap[item.key] || {};
+      let planVal = "";
+      let actualVal = "";
+
+      item.subCols.forEach(subName => {
+        const meta = fields[subName];
+        const rawVal = meta ? (row[meta.index] || '').trim() : '';
+
+        if (subName === "PLAN") {
+          planVal = rawVal;
+        } else if (["ACTUAL", "ACT", "ACTUA", "ACTU"].includes(subName)) {
+          actualVal = rawVal;
+        }
+      });
+
+      const actualState = normalizeState(actualVal);
+      const hasPlan = Boolean(planVal);
+      const hasActual = Boolean(actualVal);
+      const hasAnyValue = hasPlan || hasActual;
+
+      let status = "NONE";
+      if (actualState === "CLOSE") {
+        status = "CLOSE";
+      } else if (actualState === "OPEN" || hasPlan || hasActual) {
+        status = "OPEN";
+      }
+
+      const summaryParts = [];
+      if (planVal) summaryParts.push(`Plan: ${planVal}`);
+      if (actualVal) summaryParts.push(`Act: ${actualVal}`);
+
+      result[item.key] = {
+        label: item.label,
+        planVal,
+        actualVal,
+        status,
+        hasPlan,
+        hasAnyValue,
+        summaryText: summaryParts.join(" · ")
+      };
+    });
+
+    return result;
+  }
+
   function loadData() {
     const tbody = document.getElementById('tableBody');
-    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">Menarik data terbaru dari tab INPUT...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="text-center py-4">Menarik data terbaru dari tab INPUT...</td></tr>';
 
     const freshUrl = CSV_URL + "&t=" + new Date().getTime();
 
@@ -179,6 +353,8 @@
         const rows = results.data;
         let headerIndex = rows.findIndex(r => r.some(cell => (cell || '').trim() === "TGL") && r.some(cell => (cell || '').trim() === "UNIT"));
         if (headerIndex === -1) headerIndex = 3;
+
+        const colMap = buildColumnIndexMap(rows, headerIndex);
 
         allData = rows.slice(headerIndex + 1)
           .filter(r => r[1] && r[2])
@@ -191,7 +367,8 @@
             ps: (r[7] || '').trim().toUpperCase(),
             status: (r[8] || '').trim().toUpperCase(),
             pscs: (r[9] || '').trim().toUpperCase(),
-            action: (r[11] || '-').trim()
+            action: (r[11] || '-').trim(),
+            mandatory: extractMandatoryData(r, colMap)
           }))
           .reverse();
 
@@ -201,7 +378,7 @@
         applyFilters();
       },
       error: function() {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Gagal membaca CSV. Pastikan spreadsheet masih berstatus Publish to the web.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-4">Gagal membaca CSV. Pastikan spreadsheet masih berstatus Publish to the web.</td></tr>';
       }
     });
   }
@@ -210,25 +387,38 @@
     const pitVal = document.getElementById('filterPit').value;
     const secVal = document.getElementById('filterSection').value;
     const statVal = document.getElementById('filterStatus').value;
+    const mandVal = document.getElementById('filterMandatory').value;
     const keyword = document.getElementById('searchInput').value.toLowerCase();
 
     const filtered = allData.filter(d => {
       const matchPit = !pitVal || d.pit === pitVal;
       const matchSec = !secVal || d.section === secVal;
       const matchStat = !statVal || d.status === statVal;
+
+      const mandEntries = Object.values(d.mandatory);
+      const matchMand = !mandVal || (d.mandatory[mandVal] && d.mandatory[mandVal].hasAnyValue);
+
+      const mandText = mandEntries
+        .filter(m => m.hasAnyValue)
+        .map(m => `${m.label} ${m.summaryText}`)
+        .join(" ")
+        .toLowerCase();
+
       const matchKey = !keyword ||
         d.unit.toLowerCase().includes(keyword) ||
         d.model.toLowerCase().includes(keyword) ||
-        d.action.toLowerCase().includes(keyword);
-      return matchPit && matchSec && matchStat && matchKey;
+        d.action.toLowerCase().includes(keyword) ||
+        mandText.includes(keyword);
+
+      return matchPit && matchSec && matchStat && matchMand && matchKey;
     });
 
-    updateKPI(filtered);
-    updateCharts(filtered);
-    renderTable(filtered.slice(0, 150));
+    updateKPI(filtered, mandVal);
+    updateCharts(filtered, mandVal);
+    renderTable(filtered.slice(0, 150), mandVal);
   }
 
-  function updateKPI(data) {
+  function updateKPI(data, selectedMandKey) {
     const total = data.length;
     const closeCount = data.filter(d => d.status === 'CLOSE').length;
     const openCount = data.filter(d => d.status === 'OPEN').length;
@@ -238,9 +428,40 @@
     document.getElementById('kpiClose').innerText = closeCount.toLocaleString('id-ID');
     document.getElementById('kpiOpen').innerText = openCount.toLocaleString('id-ID');
     document.getElementById('kpiPct').innerText = pct + '%';
+
+    const targetItems = selectedMandKey
+      ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
+      : MANDATORY_CONFIG;
+
+    let mandPlan = 0;
+    let mandClose = 0;
+    let mandOpen = 0;
+
+    data.forEach(row => {
+      targetItems.forEach(item => {
+        const m = row.mandatory[item.key];
+        if (!m || !m.hasAnyValue) return;
+        mandPlan += 1;
+        if (m.status === "CLOSE") {
+          mandClose += 1;
+        } else {
+          mandOpen += 1;
+        }
+      });
+    });
+
+    const mandPct = mandPlan > 0 ? Math.round((mandClose / mandPlan) * 100) : 0;
+
+    document.getElementById('kpiMandTitle').innerText = selectedMandKey
+      ? `MANDATORY PLAN (${selectedMandKey})`
+      : "MANDATORY PLAN (ITEM AKTIF)";
+    document.getElementById('kpiMandPlan').innerText = mandPlan.toLocaleString('id-ID');
+    document.getElementById('kpiMandClose').innerText = mandClose.toLocaleString('id-ID');
+    document.getElementById('kpiMandOpen').innerText = mandOpen.toLocaleString('id-ID');
+    document.getElementById('kpiMandPct').innerText = mandPct + '%';
   }
 
-  function updateCharts(data) {
+  function updateCharts(data, selectedMandKey) {
     const psClose = data.filter(d => d.status === 'CLOSE').length;
     const psOpen = data.filter(d => d.status === 'OPEN').length;
     const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
@@ -291,20 +512,69 @@
       },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
     });
+
+    const chartItems = selectedMandKey
+      ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
+      : MANDATORY_CONFIG;
+
+    const mandLabels = chartItems.map(c => c.label);
+    const mandCloseSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE").length
+    );
+    const mandOpenSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
+    );
+
+    if (chartMandatoryInstance) chartMandatoryInstance.destroy();
+    chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
+      type: 'bar',
+      data: {
+        labels: mandLabels,
+        datasets: [
+          { label: 'CLOSE / DONE', data: mandCloseSeries, backgroundColor: '#198754' },
+          { label: 'OPEN / PLANNING', data: mandOpenSeries, backgroundColor: '#dc3545' }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+          x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10 } } },
+          y: { beginAtZero: true }
+        }
+      }
+    });
   }
 
-  function renderTable(rows) {
+  function renderTable(rows, selectedMandKey) {
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = '';
 
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-3">Tidak ada data yang cocok dengan filter.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-3">Tidak ada data yang cocok dengan filter.</td></tr>';
       return;
     }
 
     rows.forEach(r => {
       const badgeStatus = r.status === 'CLOSE' ? 'badge-close' : 'badge-open';
       const badgePscs = r.pscs === 'CLOSE' ? 'badge-close' : 'badge-open';
+
+      const activeItems = Object.values(r.mandatory).filter(m => m.hasAnyValue);
+      const summaryBadges = activeItems.length > 0
+        ? activeItems.map(m => {
+            const cls = m.status === "CLOSE" ? "badge-close" : (m.status === "OPEN" ? "badge-open" : "badge-plan");
+            return `<span class="${cls} d-inline-block mb-1 me-1" title="${m.summaryText}">${m.label}: ${m.actualVal || m.planVal || 'ADA'}</span>`;
+          }).join("")
+        : '<span class="text-muted">-</span>';
+
+      let selectedDetailText = "-";
+      if (selectedMandKey && r.mandatory[selectedMandKey]) {
+        const mSel = r.mandatory[selectedMandKey];
+        selectedDetailText = mSel.summaryText || "-";
+      } else if (activeItems.length > 0) {
+        selectedDetailText = activeItems.map(m => `<strong>${m.label}</strong> (${m.summaryText})`).join("<br>");
+      }
 
       tbody.innerHTML += `
         <tr>
@@ -316,7 +586,9 @@
           <td>${r.ps}</td>
           <td><span class="${badgeStatus}">${r.status || '-'}</span></td>
           <td><span class="${badgePscs}">${r.pscs || '-'}</span></td>
-          <td class="pe-3">${r.action}</td>
+          <td>${r.action}</td>
+          <td style="min-width: 240px;">${summaryBadges}</td>
+          <td class="pe-3" style="min-width: 220px;">${selectedDetailText}</td>
         </tr>
       `;
     });
