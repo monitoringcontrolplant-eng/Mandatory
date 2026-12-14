@@ -194,10 +194,7 @@
   <div class="row g-3 mb-4">
     <div class="col-12">
       <div class="card shadow-sm">
-        <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span>Monitoring Pencapaian per Item Mandatory Aktif (Warna Solid = CLOSE / DONE · Warna Transparan/Aksen = OPEN / PLANNING)</span>
-          <span class="badge bg-light text-dark border">Palet Multi-Warna Elegan</span>
-        </div>
+        <div class="card-header bg-white fw-bold small">Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN / PLANNING)</div>
         <div class="card-body">
           <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
         </div>
@@ -239,18 +236,18 @@
 <script>
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
 
-  // Hanya item mandatory yang tidak di-hide di spreadsheet + palet warna elegan berbeda tiap item
+  // Hanya item mandatory yang tidak di-hide di spreadsheet
   const MANDATORY_CONFIG = [
-    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12, closeColor: "#0d9488", openColor: "#99f6e4", borderColor: "#0f766e" },
-    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14, closeColor: "#2563eb", openColor: "#bfdbfe", borderColor: "#1d4ed8" },
-    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16, closeColor: "#7c3aed", openColor: "#ddd6fe", borderColor: "#6d28d9" },
-    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18, closeColor: "#db2777", openColor: "#fbcfe8", borderColor: "#be185d" },
-    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20, closeColor: "#d97706", openColor: "#fde68a", borderColor: "#b45309" },
-    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22, closeColor: "#059669", openColor: "#a7f3d0", borderColor: "#047857" },
-    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24, closeColor: "#e11d48", openColor: "#fecdd3", borderColor: "#be123c" },
-    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30, closeColor: "#0284c7", openColor: "#bae6fd", borderColor: "#0369a1" },
-    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34, closeColor: "#4f46e5", openColor: "#c7d2fe", borderColor: "#4338ca" },
-    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38, closeColor: "#65a30d", openColor: "#d9f99d", borderColor: "#4d7c0f" }
+    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12 },
+    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14 },
+    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16 },
+    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18 },
+    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20 },
+    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22 },
+    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24 },
+    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30 },
+    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34 },
+    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38 }
   ];
 
   const CLOSE_TOKENS = ["CLOSE", "CLOSED", "DONE", "OK", "COMPLETE", "COMPLETED", "SELESAI"];
@@ -677,10 +674,6 @@
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
     );
 
-    const closeColors = chartItems.map(item => item.closeColor);
-    const openColors = chartItems.map(item => item.openColor);
-    const borderColors = chartItems.map(item => item.borderColor);
-
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
       type: 'bar',
@@ -690,51 +683,25 @@
           {
             label: 'CLOSE / DONE',
             data: mandCloseSeries,
-            backgroundColor: closeColors,
-            borderColor: borderColors,
-            borderWidth: 1.5,
-            borderRadius: 5
+            backgroundColor: '#198754',
+            borderColor: '#157347',
+            borderWidth: 1,
+            borderRadius: 4
           },
           {
             label: 'OPEN / PLANNING',
             data: mandOpenSeries,
-            backgroundColor: openColors,
-            borderColor: borderColors,
-            borderWidth: 1.5,
-            borderRadius: 5
+            backgroundColor: '#dc3545',
+            borderColor: '#bb2d3b',
+            borderWidth: 1,
+            borderRadius: 4
           }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom',
-            labels: {
-              generateLabels: function(chart) {
-                return [
-                  {
-                    text: 'CLOSE / DONE (Warna Utama Tiap Item)',
-                    fillStyle: '#0d9488',
-                    strokeStyle: '#0f766e',
-                    lineWidth: 1.5,
-                    hidden: !chart.isDatasetVisible(0),
-                    datasetIndex: 0
-                  },
-                  {
-                    text: 'OPEN / PLANNING (Warna Pastel Tiap Item)',
-                    fillStyle: '#fde68a',
-                    strokeStyle: '#b45309',
-                    lineWidth: 1.5,
-                    hidden: !chart.isDatasetVisible(1),
-                    datasetIndex: 1
-                  }
-                ];
-              }
-            }
-          }
-        },
+        plugins: { legend: { position: 'bottom' } },
         scales: {
           x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
           y: { beginAtZero: true }
