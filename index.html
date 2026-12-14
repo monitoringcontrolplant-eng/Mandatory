@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f4f6f9; font-family: Arial, sans-serif; }
+    .header-bar { background-color: #ffc107; color: #000; font-weight: bold; padding: 15px; }
+    .badge-open { background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; }
+    .badge-close { background-color: #198754; color: white; padding: 4px 8px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="header-bar text-center mb-4 shadow-sm">
+  <h4 class="m-0">DAILY PLAN MAINTENANCE - MANDATORY PROGRAM</h4>
+</div>
+
+<div class="container-fluid px-4">
+  <div class="row">
+    <!-- Form Input Data -->
+    <div class="col-md-4 mb-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white fw-bold">Input Plan Maintenance</div>
+        <div class="card-body">
+          <form id="planForm" onsubmit="submitForm(event)">
+            <div class="row g-2">
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">Tanggal</label>
+                <input type="date" class="form-control form-control-sm" id="tgl" required>
+              </div>
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">Unit</label>
+                <input type="text" class="form-control form-control-sm" id="unit" placeholder="Misal: DZ321" required>
+              </div>
+              <div class="col-4 mb-2">
+                <label class="form-label small fw-bold">PIT</label>
+                <select class="form-select form-select-sm" id="pit">
+                  <option value="BLP">BLP</option>
+                  <option value="STK">STK</option>
+                  <option value="HRM">HRM</option>
+                </select>
+              </div>
+              <div class="col-4 mb-2">
+                <label class="form-label small fw-bold">Model</label>
+                <input type="text" class="form-control form-control-sm" id="model" placeholder="DH24-C3 RS">
+              </div>
+              <div class="col-4 mb-2">
+                <label class="form-label small fw-bold">Section</label>
+                <select class="form-select form-select-sm" id="section">
+                  <option value="A2B">A2B</option>
+                  <option value="WHEEL">WHEEL</option>
+                  <option value="SUPPORT">SUPPORT</option>
+                </select>
+              </div>
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">HM Plan</label>
+                <input type="number" class="form-control form-control-sm" id="hmPlan">
+              </div>
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">PS Tipe</label>
+                <select class="form-select form-select-sm" id="psTipe">
+                  <option value="PS1">PS1</option>
+                  <option value="PS2">PS2</option>
+                  <option value="PS3">PS3</option>
+                  <option value="PS4">PS4</option>
+                </select>
+              </div>
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">Status</label>
+                <select class="form-select form-select-sm" id="status">
+                  <option value="OPEN">OPEN</option>
+                  <option value="CLOSE">CLOSE</option>
+                </select>
+              </div>
+              <div class="col-6 mb-2">
+                <label class="form-label small fw-bold">Status PSCS</label>
+                <select class="form-select form-select-sm" id="statusPscs">
+                  <option value="OPEN">OPEN</option>
+                  <option value="CLOSE">CLOSE</option>
+                </select>
+              </div>
+              <div class="col-12 mb-2">
+                <label class="form-label small fw-bold">Recommended Action</label>
+                <textarea class="form-control form-control-sm" id="recAction" rows="2"></textarea>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mt-2 fw-bold" id="btnSubmit">Simpan Data</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Monitoring -->
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between">
+          <span>Monitoring Data Terbaru</span>
+          <button class="btn btn-sm btn-light" onclick="loadData()">Refresh</button>
+        </div>
+        <div class="card-body table-responsive" style="max-height: 550px;">
+          <table class="table table-bordered table-hover table-sm small align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>TGL</th>
+                <th>UNIT</th>
+                <th>PIT</th>
+                <th>MODEL</th>
+                <th>SECTION</th>
+                <th>PS</th>
+                <th>STATUS</th>
+                <th>PSCS</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="9" class="text-center">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.onload = loadData;
+
+  function loadData() {
+    google.script.run.withSuccessHandler(renderTable).getMaintenanceData();
+  }
+
+  function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    data.forEach(row => {
+      const badgeStatus = row[7] === 'CLOSE' ? 'badge-close' : 'badge-open';
+      const badgePscs = row[8] === 'CLOSE' ? 'badge-close' : 'badge-open';
+      tbody.innerHTML += `
+        <tr>
+          <td>${row[0]}</td>
+          <td class="fw-bold">${row[1]}</td>
+          <td>${row[2]}</td>
+          <td>${row[3]}</td>
+          <td>${row[4]}</td>
+          <td>${row[6]}</td>
+          <td><span class="${badgeStatus}">${row[7]}</span></td>
+          <td><span class="${badgePscs}">${row[8]}</span></td>
+          <td>${row[10]}</td>
+        </tr>
+      `;
+    });
+  }
+
+  function submitForm(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true;
+    btn.innerText = 'Menyimpan...';
+
+    const formData = {
+      tgl: document.getElementById('tgl').value,
+      unit: document.getElementById('unit').value.toUpperCase(),
+      pit: document.getElementById('pit').value,
+      model: document.getElementById('model').value.toUpperCase(),
+      section: document.getElementById('section').value,
+      hmPlan: document.getElementById('hmPlan').value,
+      psTipe: document.getElementById('psTipe').value,
+      status: document.getElementById('status').value,
+      statusPscs: document.getElementById('statusPscs').value,
+      countRec: '',
+      recAction: document.getElementById('recAction').value,
+      tsrDoc: ''
+    };
+
+    google.script.run.withSuccessHandler(msg => {
+      alert(msg);
+      document.getElementById('planForm').reset();
+      btn.disabled = false;
+      btn.innerText = 'Simpan Data';
+      loadData();
+    }).addMaintenanceData(formData);
+  }
+</script>
+</body>
+</html>
