@@ -34,11 +34,73 @@
       background-color: #f8f9fa;
       box-shadow: inset 0 -1px 0 #dee2e6;
     }
+
+    /* Area cetak PDF tersembunyi di layar normal, muncul saat print/save PDF */
+    #pdfReportPrintArea { display: none; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 10mm; }
+      body { background-color: #ffffff !important; font-size: 9pt; color: #111; }
+      .no-print, .header-bar, .container-fluid.main-dashboard { display: none !important; }
+      #pdfReportPrintArea { display: block !important; }
+      .pdf-banner {
+        background-color: #0f172a !important;
+        color: #ffffff !important;
+        padding: 14px 16px;
+        border-bottom: 4px solid #eab308;
+        margin-bottom: 12px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .pdf-kpi-table { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 10px -6px; }
+      .pdf-kpi-td {
+        width: 25%;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-top: 3px solid #2563eb;
+        border-radius: 4px;
+        padding: 7px 9px;
+      }
+      .pdf-kpi-td.green { border-top-color: #16a34a; }
+      .pdf-kpi-td.red { border-top-color: #dc2626; }
+      .pdf-kpi-td.amber { border-top-color: #d97706; }
+      .pdf-kpi-td.purple { border-top-color: #7c3aed; }
+      .pdf-table { width: 100%; border-collapse: collapse; font-size: 8.2pt; margin-bottom: 12px; }
+      .pdf-table th {
+        background-color: #1e293b !important;
+        color: #ffffff !important;
+        padding: 5px 6px;
+        border: 1px solid #1e293b;
+        text-align: left;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .pdf-table td { padding: 4px 6px; border: 1px solid #cbd5e1; vertical-align: top; }
+      .pdf-table tr { page-break-inside: avoid; }
+      .pdf-section-title {
+        font-size: 10.5pt;
+        font-weight: bold;
+        border-left: 4px solid #2563eb;
+        padding-left: 7px;
+        margin: 10px 0 6px 0;
+        page-break-after: avoid;
+      }
+    }
   </style>
 </head>
 <body>
 
-<div class="header-bar shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+<!-- Toast Notifikasi Salin WA -->
+<div class="position-fixed bottom-0 end-0 p-3 no-print" style="z-index: 1080;">
+  <div id="copyToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body fw-bold" id="copyToastMsg">Report WA berhasil disalin!</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  </div>
+</div>
+
+<div class="header-bar shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
   <div>
     <h5 class="m-0 fw-bold">DASHBOARD MONITORING - MANDATORY PROGRAM</h5>
     <small class="text-dark" id="lastUpdateText">Memuat sinkronisasi data...</small>
@@ -68,7 +130,7 @@
       <option value="">Semua Bulan</option>
     </select>
 
-    <!-- Filter Tanggal: bisa pilih "Hanya Tgl Ini (=)" atau "Cut-Off s.d. Tgl (<=)" -->
+    <!-- Filter Tanggal: bisa pilih "Hanya Tgl (=)" atau "Cut-Off s.d. (<=)" -->
     <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
       <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
         <option value="exact">Hanya Tgl (=)</option>
@@ -109,10 +171,12 @@
     </select>
     <button class="btn btn-outline-dark btn-sm fw-bold" onclick="resetFilters()" title="Reset semua filter">Reset</button>
     <button class="btn btn-dark btn-sm fw-bold" onclick="loadData()">Refresh Data</button>
+    <button class="btn btn-success btn-sm fw-bold" onclick="copyWaReport()" title="Salin teks report ke WhatsApp sesuai filter aktif">Salin WA</button>
+    <button class="btn btn-primary btn-sm fw-bold" onclick="downloadPdfReport()" title="Download / Cetak PDF report sesuai filter aktif">Download PDF</button>
   </div>
 </div>
 
-<div class="container-fluid px-4">
+<div class="container-fluid px-4 main-dashboard">
   <!-- Kartu Ringkasan KPI PS -->
   <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
@@ -217,7 +281,10 @@
   <div class="row g-3 mb-4">
     <div class="col-12">
       <div class="card shadow-sm">
-        <div class="card-header bg-white fw-bold small">Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN / PLANNING)</div>
+        <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs TOTAL OPEN / BELUM CLOSE)</span>
+          <small class="text-muted fw-normal" id="mandChartTotalNote">Total Unit Terfilter: 0</small>
+        </div>
         <div class="card-body">
           <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
         </div>
@@ -256,10 +323,13 @@
   </div>
 </div>
 
+<!-- Kontainer Laporan PDF Otomatis -->
+<div id="pdfReportPrintArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
 
-  // Plugin label angka langsung di atas batang grafik bar
   const barDataLabelsPlugin = {
     id: 'barDataLabelsPlugin',
     afterDatasetsDraw(chart) {
@@ -273,11 +343,17 @@
       chart.data.datasets.forEach((dataset, datasetIndex) => {
         if (!chart.isDatasetVisible(datasetIndex)) return;
         const meta = chart.getDatasetMeta(datasetIndex);
+        const totalBase = Number(dataset.totalRef || 0);
+        const showPct = Boolean(dataset.showPctOfTotal && totalBase > 0);
+
         meta.data.forEach((barElement, index) => {
           const val = Number(dataset.data[index] || 0);
           if (val <= 0) return;
           ctx.fillStyle = '#212529';
-          ctx.fillText(val.toLocaleString('id-ID'), barElement.x, barElement.y - 3);
+          const labelText = showPct
+            ? `${val.toLocaleString('id-ID')} (${Math.round((val / totalBase) * 100)}%)`
+            : val.toLocaleString('id-ID');
+          ctx.fillText(labelText, barElement.x, barElement.y - 3);
         });
       });
 
@@ -285,7 +361,6 @@
     }
   };
 
-  // Plugin label angka langsung pada bagian doughnut chart (Total PS)
   const doughnutDataLabelsPlugin = {
     id: 'doughnutDataLabelsPlugin',
     afterDatasetsDraw(chart) {
@@ -315,7 +390,6 @@
     }
   };
 
-  // Hanya item mandatory yang tidak di-hide di spreadsheet
   const MANDATORY_CONFIG = [
     { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12 },
     { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14 },
@@ -353,6 +427,7 @@
   const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   let allData = [];
+  let currentFilteredData = [];
   let chartStatusInstance = null;
   let chartSectionInstance = null;
   let chartPitInstance = null;
@@ -378,13 +453,11 @@
     const str = (rawDate || '').trim();
     if (!str) return null;
 
-    // Format YYYY-MM-DD (ISO)
     const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
     if (isoMatch) {
       return toUtcDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
     }
 
-    // Format DD-MMM-YYYY atau D-MMM-YYYY (contoh: 14-Dec-2026 atau 9-Dec-2026)
     const namedMatch = str.match(/^(\d{1,2})[-/\s]([A-Za-z]+)[-/\s](\d{4})$/);
     if (namedMatch) {
       const day = parseInt(namedMatch[1], 10);
@@ -396,7 +469,6 @@
       }
     }
 
-    // Format DD/MM/YYYY atau DD-MM-YYYY
     const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
     if (dmyMatch) {
       const day = parseInt(dmyMatch[1], 10);
@@ -468,12 +540,8 @@
       monthSelect.appendChild(opt);
     });
 
-    if (prevYear && uniqueYears.includes(prevYear)) {
-      yearSelect.value = prevYear;
-    }
-    if (prevMonth && uniqueMonths.includes(prevMonth)) {
-      monthSelect.value = prevMonth;
-    }
+    if (prevYear && uniqueYears.includes(prevYear)) yearSelect.value = prevYear;
+    if (prevMonth && uniqueMonths.includes(prevMonth)) monthSelect.value = prevMonth;
   }
 
   function resetFilters() {
@@ -648,7 +716,7 @@
     const parsedTargetDate = rawDateInput ? parseDateValue(rawDateInput) : null;
     const targetTs = parsedTargetDate ? parsedTargetDate.getTime() : null;
 
-    const filtered = allData.filter(d => {
+    currentFilteredData = allData.filter(d => {
       const matchPit = !pitVal || d.pit === pitVal;
       const matchSec = !secVal || d.section === secVal;
       const matchStat = !statVal || d.status === statVal;
@@ -662,7 +730,6 @@
             ? d.dateTs <= targetTs
             : d.dateTs === targetTs;
         } else {
-          // Fallback pencocokan teks langsung bila user mengetik potongan tanggal
           matchDate = d.tglLower.includes(rawDateInput.toLowerCase());
         }
       }
@@ -685,21 +752,16 @@
       return matchPit && matchSec && matchStat && matchYear && matchMonth && matchDate && matchMand && matchKey;
     });
 
-    updateKPI(filtered, mandVal);
-    updateCharts(filtered, mandVal);
-    renderTable(filtered.slice(0, 150), mandVal);
+    updateKPI(currentFilteredData, mandVal);
+    updateCharts(currentFilteredData, mandVal);
+    renderTable(currentFilteredData.slice(0, 150), mandVal);
   }
 
-  function updateKPI(data, selectedMandKey) {
+  function computeSummaryStats(data, selectedMandKey) {
     const total = data.length;
     const closeCount = data.filter(d => d.status === 'CLOSE').length;
     const openCount = data.filter(d => d.status === 'OPEN').length;
     const pct = total > 0 ? Math.round((closeCount / total) * 100) : 0;
-
-    document.getElementById('kpiTotal').innerText = total.toLocaleString('id-ID');
-    document.getElementById('kpiClose').innerText = closeCount.toLocaleString('id-ID');
-    document.getElementById('kpiOpen').innerText = openCount.toLocaleString('id-ID');
-    document.getElementById('kpiPct').innerText = pct + '%';
 
     const targetItems = selectedMandKey
       ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
@@ -714,26 +776,343 @@
         const m = row.mandatory[item.key];
         if (!m || !m.hasAnyValue) return;
         mandPlan += 1;
-        if (m.status === "CLOSE") {
-          mandClose += 1;
-        } else {
-          mandOpen += 1;
-        }
+        if (m.status === "CLOSE") mandClose += 1;
+        else mandOpen += 1;
       });
     });
 
     const mandPct = mandPlan > 0 ? Math.round((mandClose / mandPlan) * 100) : 0;
 
+    const sections = ['A2B', 'WHEEL', 'SUPPORT'];
+    const sectionBreakdown = sections.map(sec => {
+      const sRows = data.filter(d => d.section === sec);
+      const sClose = sRows.filter(d => d.status === 'CLOSE').length;
+      const sOpen = sRows.filter(d => d.status === 'OPEN').length;
+      const sTotal = sRows.length;
+      const sPct = sTotal > 0 ? Math.round((sClose / sTotal) * 100) : 0;
+      return { sec, close: sClose, open: sOpen, total: sTotal, pct: sPct };
+    });
+
+    const mandatoryBreakdown = MANDATORY_CONFIG.map(item => {
+      let mClose = 0;
+      let mOpen = 0;
+      data.forEach(row => {
+        const m = row.mandatory[item.key];
+        if (!m || !m.hasAnyValue) return;
+        if (m.status === "CLOSE") mClose += 1;
+        else mOpen += 1;
+      });
+      return { label: item.label, close: mClose, open: mOpen, total: mClose + mOpen };
+    });
+
+    const openUnits = data.filter(d => d.status !== 'CLOSE').map(row => {
+      const notClosedItems = Object.values(row.mandatory)
+        .filter(m => m.hasAnyValue && m.status !== "CLOSE")
+        .map(m => m.actualVal && m.actualVal.toUpperCase() !== "PLANNING" ? `${m.label} (${m.actualVal})` : m.label);
+      return {
+        tgl: row.tgl,
+        unit: row.unit,
+        pit: row.pit,
+        model: row.model,
+        section: row.section,
+        ps: row.ps,
+        status: row.status || 'OPEN',
+        pendingItems: notClosedItems.length ? notClosedItems.join(", ") : "-"
+      };
+    });
+
+    const closeUnits = data.filter(d => d.status === 'CLOSE').map(row => {
+      const notClosedItems = Object.values(row.mandatory)
+        .filter(m => m.hasAnyValue && m.status !== "CLOSE")
+        .map(m => `${m.label} (${m.actualVal || 'PLANNING'})`);
+      return {
+        tgl: row.tgl,
+        unit: row.unit,
+        pit: row.pit,
+        model: row.model,
+        section: row.section,
+        ps: row.ps,
+        status: 'CLOSE',
+        note: notClosedItems.length ? `Catatan: ${notClosedItems.join(", ")}` : "Seluruh item mandatory aktif CLOSE"
+      };
+    });
+
+    return {
+      total, closeCount, openCount, pct,
+      mandPlan, mandClose, mandOpen, mandPct,
+      sectionBreakdown, mandatoryBreakdown, openUnits, closeUnits
+    };
+  }
+
+  function getActiveFilterDescription() {
+    const pitVal = document.getElementById('filterPit').value || "Semua PIT";
+    const secVal = document.getElementById('filterSection').value || "Semua Section";
+    const statVal = document.getElementById('filterStatus').value || "Semua Status PS";
+    const yearVal = document.getElementById('filterYear').value ? `Tahun ${document.getElementById('filterYear').value}` : "Semua Tahun";
+    const monthVal = document.getElementById('filterMonth').value ? formatMonthLabel(document.getElementById('filterMonth').value) : "Semua Bulan";
+    const dateMode = document.getElementById('filterDateMode').value;
+    const rawDateInput = document.getElementById('filterDateInput').value.trim();
+    const mandVal = document.getElementById('filterMandatory').value || "Semua Item Mandatory Aktif";
+
+    const dateDesc = rawDateInput
+      ? (dateMode === "cutoff" ? `Cut-Off s.d. ${rawDateInput}` : `Tanggal ${rawDateInput}`)
+      : "Semua Tanggal";
+
+    return { pitVal, secVal, statVal, yearVal, monthVal, dateDesc, mandVal };
+  }
+
+  function buildWaReportText(data, selectedMandKey) {
+    const stats = computeSummaryStats(data, selectedMandKey);
+    const f = getActiveFilterDescription();
+
+    const secLines = stats.sectionBreakdown
+      .filter(s => s.total > 0 || !document.getElementById('filterSection').value)
+      .map(s => `• *${s.sec}* : ${s.close} Close / ${s.open} Open (Total ${s.total} — *${s.pct}%*)`)
+      .join("\n");
+
+    const openBySecMap = {};
+    stats.openUnits.forEach(u => {
+      const secKey = u.section || "LAINNYA";
+      if (!openBySecMap[secKey]) openBySecMap[secKey] = [];
+      openBySecMap[secKey].push(`${u.unit} (${u.ps || '-'})`);
+    });
+
+    const openUnitLines = stats.openUnits.length > 0
+      ? Object.entries(openBySecMap).map(([secKey, list]) => `• *${secKey}* : ${list.join(", ")}`).join("\n")
+      : "• Tidak ada unit OPEN";
+
+    const mandHighlights = stats.mandatoryBreakdown
+      .filter(m => m.total > 0)
+      .map(m => `${m.label}: ${m.close}/${m.total} Close`)
+      .join("; ");
+
+    return [
+      "*REPORT MONITORING PS & MANDATORY PROGRAM*",
+      `*${f.pitVal} — ${f.dateDesc}*`,
+      `_(Filter: ${f.secVal} | ${f.statVal} | ${f.yearVal} | ${f.monthVal} | ${f.mandVal})_`,
+      "",
+      "Berikut kami sampaikan update pencapaian Periodic Service (PS) dan Program Mandatory:",
+      "",
+      "*1. RINGKASAN PENCAPAIAN PS*",
+      `• Total Plan Unit : *${stats.total.toLocaleString('id-ID')} Unit*`,
+      `• Status CLOSE : *${stats.closeCount.toLocaleString('id-ID')} Unit*`,
+      `• Status OPEN : *${stats.openCount.toLocaleString('id-ID')} Unit*`,
+      `• Achievement PS : *${stats.pct}%*`,
+      "",
+      "*2. BREAKDOWN PER SECTION*",
+      secLines || "• Tidak ada data section",
+      "",
+      "*3. RINGKASAN MANDATORY AKTIF*",
+      `• Total Plan Item : *${stats.mandPlan.toLocaleString('id-ID')} Item*`,
+      `• Mandatory CLOSE : *${stats.mandClose.toLocaleString('id-ID')} Item*`,
+      `• Mandatory OPEN : *${stats.mandOpen.toLocaleString('id-ID')} Item*`,
+      `• Achievement Mandatory : *${stats.mandPct}%*`,
+      mandHighlights ? `_(Rincian: ${mandHighlights})_` : "",
+      "",
+      `*4. UNIT STATUS OPEN (PRIORITAS FOLLOW UP — ${stats.openUnits.length} UNIT)*`,
+      openUnitLines,
+      "",
+      "Detail lengkap per unit terlampir pada file PDF.",
+      "Terima kasih atas koordinasi dan support-nya."
+    ].filter(line => line !== "").join("\n");
+  }
+
+  function showToast(message) {
+    const toastEl = document.getElementById('copyToast');
+    document.getElementById('copyToastMsg').innerText = message;
+    const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2500 });
+    toast.show();
+  }
+
+  function copyWaReport() {
+    const mandVal = document.getElementById('filterMandatory').value;
+    const text = buildWaReportText(currentFilteredData, mandVal);
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Report WA berhasil disalin ke clipboard!");
+      }).catch(() => {
+        fallbackCopyText(text);
+      });
+    } else {
+      fallbackCopyText(text);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("Report WA berhasil disalin ke clipboard!");
+    } catch (e) {
+      alert("Gagal menyalin otomatis. Silakan salin teks berikut:\n\n" + text);
+    }
+    document.body.removeChild(ta);
+  }
+
+  function downloadPdfReport() {
+    const mandVal = document.getElementById('filterMandatory').value;
+    const stats = computeSummaryStats(currentFilteredData, mandVal);
+    const f = getActiveFilterDescription();
+    const nowStr = new Date().toLocaleString('id-ID');
+
+    const secRowsHtml = stats.sectionBreakdown.map(s => `
+      <tr>
+        <td><strong>${s.sec}</strong></td>
+        <td class="text-end fw-bold">${s.close}</td>
+        <td class="text-end fw-bold">${s.open}</td>
+        <td class="text-end fw-bold">${s.total}</td>
+        <td class="text-end fw-bold">${s.pct}%</td>
+      </tr>
+    `).join("") + `
+      <tr>
+        <td><strong>TOTAL</strong></td>
+        <td class="text-end fw-bold">${stats.closeCount}</td>
+        <td class="text-end fw-bold">${stats.openCount}</td>
+        <td class="text-end fw-bold">${stats.total}</td>
+        <td class="text-end fw-bold">${stats.pct}%</td>
+      </tr>
+    `;
+
+    const mandRowsHtml = stats.mandatoryBreakdown.map(m => `
+      <tr>
+        <td>${m.label}</td>
+        <td class="text-end fw-bold">${m.close}</td>
+        <td class="text-end fw-bold">${m.open}</td>
+        <td class="text-end fw-bold">${m.total}</td>
+      </tr>
+    `).join("");
+
+    const openRowsHtml = stats.openUnits.length > 0
+      ? stats.openUnits.map(u => `
+          <tr>
+            <td><strong>${u.unit}</strong></td>
+            <td>${u.model}</td>
+            <td>${u.section}</td>
+            <td>${u.ps}</td>
+            <td><span class="badge-open">OPEN</span></td>
+            <td>${u.pendingItems}</td>
+          </tr>
+        `).join("")
+      : `<tr><td colspan="6" class="text-center text-muted">Tidak ada unit berstatus OPEN sesuai filter aktif.</td></tr>`;
+
+    const closeRowsHtml = stats.closeUnits.length > 0
+      ? stats.closeUnits.map(u => `
+          <tr>
+            <td><strong>${u.unit}</strong></td>
+            <td>${u.model}</td>
+            <td>${u.section}</td>
+            <td>${u.ps}</td>
+            <td><span class="badge-close">CLOSE</span></td>
+            <td>${u.note}</td>
+          </tr>
+        `).join("")
+      : `<tr><td colspan="6" class="text-center text-muted">Tidak ada unit berstatus CLOSE sesuai filter aktif.</td></tr>`;
+
+    document.getElementById('pdfReportPrintArea').innerHTML = `
+      <div class="pdf-banner">
+        <div style="display:inline-block;background:#eab308;color:#0f172a;font-weight:bold;font-size:7.5pt;padding:2px 7px;border-radius:3px;margin-bottom:5px;">DAILY MONITORING REPORT</div>
+        <h4 class="m-0 fw-bold">LAPORAN MONITORING PS & MANDATORY PROGRAM</h4>
+        <div style="font-size:8.5pt;color:#cbd5e1;margin-top:3px;">
+          Filter: <strong>${f.pitVal}</strong> &bull; <strong>${f.dateDesc}</strong> &bull; <strong>${f.secVal}</strong> &bull; <strong>${f.statVal}</strong> &bull; Dicetak: <strong>${nowStr}</strong>
+        </div>
+      </div>
+
+      <div class="pdf-section-title">1. Ringkasan Pencapaian Utama (KPI)</div>
+      <table class="pdf-kpi-table">
+        <tr>
+          <td class="pdf-kpi-td"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">TOTAL PLAN UNIT (PS)</div><div style="font-size:14pt;font-weight:bold;">${stats.total.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td green"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">STATUS PS CLOSE</div><div style="font-size:14pt;font-weight:bold;color:#16a34a;">${stats.closeCount.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td red"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">STATUS PS OPEN</div><div style="font-size:14pt;font-weight:bold;color:#dc2626;">${stats.openCount.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td amber"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">ACHIEVEMENT PS</div><div style="font-size:14pt;font-weight:bold;color:#2563eb;">${stats.pct}%</div></td>
+        </tr>
+      </table>
+      <table class="pdf-kpi-table">
+        <tr>
+          <td class="pdf-kpi-td purple"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY PLAN (AKTIF)</div><div style="font-size:14pt;font-weight:bold;color:#7c3aed;">${stats.mandPlan.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td green"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY CLOSE / DONE</div><div style="font-size:14pt;font-weight:bold;color:#16a34a;">${stats.mandClose.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td red"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY OPEN / PLAN</div><div style="font-size:14pt;font-weight:bold;color:#dc2626;">${stats.mandOpen.toLocaleString('id-ID')}</div></td>
+          <td class="pdf-kpi-td amber"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">ACHIEVEMENT MANDATORY</div><div style="font-size:14pt;font-weight:bold;color:#2563eb;">${stats.mandPct}%</div></td>
+        </tr>
+      </table>
+
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="pdf-section-title">2. Breakdown PS per Section</div>
+          <table class="pdf-table">
+            <thead>
+              <tr><th>Section</th><th class="text-end">Close</th><th class="text-end">Open</th><th class="text-end">Total</th><th class="text-end">Achv (%)</th></tr>
+            </thead>
+            <tbody>${secRowsHtml}</tbody>
+          </table>
+        </div>
+        <div class="col-6">
+          <div class="pdf-section-title">3. Pencapaian Item Mandatory Aktif</div>
+          <table class="pdf-table">
+            <thead>
+              <tr><th>Item Mandatory</th><th class="text-end">Close</th><th class="text-end">Open</th><th class="text-end">Total</th></tr>
+            </thead>
+            <tbody>${mandRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="pdf-section-title">4. Daftar Unit Status OPEN (Prioritas Follow Up — ${stats.openUnits.length} Unit)</div>
+      <table class="pdf-table">
+        <thead>
+          <tr><th style="width:11%;">Unit</th><th style="width:16%;">Model</th><th style="width:11%;">Section</th><th style="width:9%;">PS Tipe</th><th style="width:9%;">Status</th><th>Item Mandatory Belum Close</th></tr>
+        </thead>
+        <tbody>${openRowsHtml}</tbody>
+      </table>
+
+      <div class="pdf-section-title">5. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)</div>
+      <table class="pdf-table">
+        <thead>
+          <tr><th style="width:11%;">Unit</th><th style="width:16%;">Model</th><th style="width:11%;">Section</th><th style="width:10%;">PS Tipe</th><th style="width:9%;">Status</th><th>Keterangan</th></tr>
+        </thead>
+        <tbody>${closeRowsHtml}</tbody>
+      </table>
+
+      <div style="font-size:7.5pt;color:#64748b;text-align:right;border-top:1px solid #cbd5e1;padding-top:4px;">
+        Sumber Data: Dashboard Monitoring - Mandatory Program (Tab INPUT) &bull; Pilih "Save as PDF" pada dialog cetak untuk menyimpan file PDF
+      </div>
+    `;
+
+    const prevTitle = document.title;
+    const safeDate = (rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
+    document.title = `Report_Monitoring_${f.pitVal.replace(/\s+/g, "_")}_${safeDate}`;
+    window.print();
+    setTimeout(() => { document.title = prevTitle; }, 500);
+  }
+
+  function updateKPI(data, selectedMandKey) {
+    const stats = computeSummaryStats(data, selectedMandKey);
+
+    document.getElementById('kpiTotal').innerText = stats.total.toLocaleString('id-ID');
+    document.getElementById('kpiClose').innerText = stats.closeCount.toLocaleString('id-ID');
+    document.getElementById('kpiOpen').innerText = stats.openCount.toLocaleString('id-ID');
+    document.getElementById('kpiPct').innerText = stats.pct + '%';
+
     document.getElementById('kpiMandTitle').innerText = selectedMandKey
       ? `MANDATORY PLAN (${selectedMandKey})`
       : "MANDATORY PLAN (ITEM AKTIF)";
-    document.getElementById('kpiMandPlan').innerText = mandPlan.toLocaleString('id-ID');
-    document.getElementById('kpiMandClose').innerText = mandClose.toLocaleString('id-ID');
-    document.getElementById('kpiMandOpen').innerText = mandOpen.toLocaleString('id-ID');
-    document.getElementById('kpiMandPct').innerText = mandPct + '%';
+    document.getElementById('kpiMandPlan').innerText = stats.mandPlan.toLocaleString('id-ID');
+    document.getElementById('kpiMandClose').innerText = stats.mandClose.toLocaleString('id-ID');
+    document.getElementById('kpiMandOpen').innerText = stats.mandOpen.toLocaleString('id-ID');
+    document.getElementById('kpiMandPct').innerText = stats.mandPct + '%';
   }
 
   function updateCharts(data, selectedMandKey) {
+    const totalFilteredUnits = data.length;
+    document.getElementById('mandChartTotalNote').innerText =
+      `Total Semua Unit Terfilter: ${totalFilteredUnits.toLocaleString('id-ID')}`;
+
     const psClose = data.filter(d => d.status === 'CLOSE').length;
     const psOpen = data.filter(d => d.status === 'OPEN').length;
     const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
@@ -785,7 +1164,6 @@
       }
     });
 
-    // Grafik lingkaran: Total PS per PIT sesuai filter aktif
     const pits = ['BLP', 'STK', 'HRM'];
     const pitTotalPs = pits.map(p => data.filter(d => d.pit === p).length);
 
@@ -825,10 +1203,10 @@
     const mandCloseSeries = chartItems.map(item =>
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE").length
     );
-    const mandOpenSeries = chartItems.map(item =>
-      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
+    const mandTotalOpenSeries = chartItems.map(item =>
+      data.filter(row => !(row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE")).length
     );
-    const maxMandVal = Math.max(...mandCloseSeries, ...mandOpenSeries, 5);
+    const maxMandVal = Math.max(...mandCloseSeries, ...mandTotalOpenSeries, 5);
 
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
@@ -842,15 +1220,19 @@
             backgroundColor: '#198754',
             borderColor: '#157347',
             borderWidth: 1,
-            borderRadius: 4
+            borderRadius: 4,
+            totalRef: totalFilteredUnits,
+            showPctOfTotal: false
           },
           {
-            label: 'OPEN / PLANNING',
-            data: mandOpenSeries,
+            label: 'TOTAL OPEN (DARI TOTAL UNIT)',
+            data: mandTotalOpenSeries,
             backgroundColor: '#dc3545',
             borderColor: '#bb2d3b',
             borderWidth: 1,
-            borderRadius: 4
+            borderRadius: 4,
+            totalRef: totalFilteredUnits,
+            showPctOfTotal: true
           }
         ]
       },
@@ -859,7 +1241,21 @@
         responsive: true,
         maintainAspectRatio: false,
         layout: { padding: { top: 20 } },
-        plugins: { legend: { position: 'bottom' } },
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const val = Number(ctx.raw || 0);
+                if (ctx.datasetIndex === 1 && totalFilteredUnits > 0) {
+                  const pctOpen = Math.round((val / totalFilteredUnits) * 100);
+                  return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')} dari ${totalFilteredUnits.toLocaleString('id-ID')} unit (${pctOpen}% OPEN)`;
+                }
+                return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')}`;
+              }
+            }
+          }
+        },
         scales: {
           x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
           y: { beginAtZero: true, suggestedMax: Math.ceil(maxMandVal * 1.15) }
