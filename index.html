@@ -67,10 +67,33 @@
     <select id="filterMonth" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
       <option value="">Semua Bulan</option>
     </select>
-    <div class="d-flex align-items-center bg-white rounded px-2 py-1 border">
-      <label for="filterCutoffDate" class="small fw-bold text-dark me-1 mb-0 text-nowrap">Cut-Off Tgl:</label>
-      <input type="date" id="filterCutoffDate" class="form-control form-control-sm border-0 p-0 fw-bold" style="width: auto;" onchange="applyFilters()" oninput="applyFilters()">
+
+    <!-- Filter Tanggal: bisa pilih "Hanya Tgl Ini (=)" atau "Cut-Off s.d. Tgl (<=)" -->
+    <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
+      <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
+        <option value="exact">Hanya Tgl (=)</option>
+        <option value="cutoff">Cut-Off s.d. (<=)</option>
+      </select>
+      <input
+        type="text"
+        id="filterDateInput"
+        class="form-control form-control-sm border-0 p-0 fw-bold"
+        style="width: 118px;"
+        placeholder="14-Dec-2026"
+        title="Ketik tanggal: 14-Dec-2026, 14/12/2026, atau 2026-12-14"
+        oninput="applyFilters()"
+        onchange="applyFilters()"
+      >
+      <input
+        type="date"
+        id="filterDatePicker"
+        class="form-control form-control-sm border-0 p-0"
+        style="width: 24px;"
+        title="Pilih dari kalender"
+        onchange="syncDateFromPicker()"
+      >
     </div>
+
     <select id="filterMandatory" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
       <option value="">Semua Item Mandatory Aktif</option>
       <option value="FLUSHING FUEL">FLUSHING FUEL</option>
@@ -327,6 +350,7 @@
     nov: 10, november: 10,
     dec: 11, des: 11, desember: 11
   };
+  const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   let allData = [];
   let chartStatusInstance = null;
@@ -354,13 +378,13 @@
     const str = (rawDate || '').trim();
     if (!str) return null;
 
-    // Format YYYY-MM-DD (dari input type="date" atau ISO)
+    // Format YYYY-MM-DD (ISO)
     const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
     if (isoMatch) {
       return toUtcDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
     }
 
-    // Format DD-MMM-YYYY atau DD/MMM/YYYY (contoh: 14-Dec-2026)
+    // Format DD-MMM-YYYY atau D-MMM-YYYY (contoh: 14-Dec-2026 atau 9-Dec-2026)
     const namedMatch = str.match(/^(\d{1,2})[-/\s]([A-Za-z]+)[-/\s](\d{4})$/);
     if (namedMatch) {
       const day = parseInt(namedMatch[1], 10);
@@ -384,6 +408,24 @@
     const fallback = new Date(str);
     if (isNaN(fallback.getTime())) return null;
     return toUtcDate(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+  }
+
+  function formatDisplayDate(dateObj) {
+    if (!dateObj) return "";
+    const d = dateObj.getUTCDate();
+    const m = MONTH_SHORT_EN[dateObj.getUTCMonth()];
+    const y = dateObj.getUTCFullYear();
+    return `${d}-${m}-${y}`;
+  }
+
+  function syncDateFromPicker() {
+    const pickerVal = document.getElementById("filterDatePicker").value;
+    if (!pickerVal) return;
+    const parsed = parseDateValue(pickerVal);
+    if (parsed) {
+      document.getElementById("filterDateInput").value = formatDisplayDate(parsed);
+    }
+    applyFilters();
   }
 
   function formatYearKey(dateObj) {
@@ -440,7 +482,9 @@
     document.getElementById("filterStatus").value = "";
     document.getElementById("filterYear").value = "";
     document.getElementById("filterMonth").value = "";
-    document.getElementById("filterCutoffDate").value = "";
+    document.getElementById("filterDateMode").value = "exact";
+    document.getElementById("filterDateInput").value = "";
+    document.getElementById("filterDatePicker").value = "";
     document.getElementById("filterMandatory").value = "";
     document.getElementById("searchInput").value = "";
     applyFilters();
@@ -559,6 +603,7 @@
             const parsedDate = parseDateValue(tglStr);
             return {
               tgl: tglStr,
+              tglLower: tglStr.toLowerCase(),
               parsedDate,
               dateTs: parsedDate ? parsedDate.getTime() : null,
               yearKey: formatYearKey(parsedDate),
@@ -595,12 +640,13 @@
     const statVal = document.getElementById('filterStatus').value;
     const yearVal = document.getElementById('filterYear').value;
     const monthVal = document.getElementById('filterMonth').value;
-    const cutoffVal = document.getElementById('filterCutoffDate').value;
+    const dateMode = document.getElementById('filterDateMode').value;
+    const rawDateInput = document.getElementById('filterDateInput').value.trim();
     const mandVal = document.getElementById('filterMandatory').value;
     const keyword = document.getElementById('searchInput').value.toLowerCase();
 
-    const cutoffDate = cutoffVal ? parseDateValue(cutoffVal) : null;
-    const cutoffTs = cutoffDate ? cutoffDate.getTime() : null;
+    const parsedTargetDate = rawDateInput ? parseDateValue(rawDateInput) : null;
+    const targetTs = parsedTargetDate ? parsedTargetDate.getTime() : null;
 
     const filtered = allData.filter(d => {
       const matchPit = !pitVal || d.pit === pitVal;
@@ -609,9 +655,16 @@
       const matchYear = !yearVal || d.yearKey === yearVal;
       const matchMonth = !monthVal || d.monthKey === monthVal;
 
-      let matchCutoff = true;
-      if (cutoffTs !== null) {
-        matchCutoff = d.dateTs !== null && d.dateTs <= cutoffTs;
+      let matchDate = true;
+      if (rawDateInput) {
+        if (targetTs !== null && d.dateTs !== null) {
+          matchDate = dateMode === "cutoff"
+            ? d.dateTs <= targetTs
+            : d.dateTs === targetTs;
+        } else {
+          // Fallback pencocokan teks langsung bila user mengetik potongan tanggal
+          matchDate = d.tglLower.includes(rawDateInput.toLowerCase());
+        }
       }
 
       const mandEntries = Object.values(d.mandatory);
@@ -629,7 +682,7 @@
         d.action.toLowerCase().includes(keyword) ||
         mandText.includes(keyword);
 
-      return matchPit && matchSec && matchStat && matchYear && matchMonth && matchCutoff && matchMand && matchKey;
+      return matchPit && matchSec && matchStat && matchYear && matchMonth && matchDate && matchMand && matchKey;
     });
 
     updateKPI(filtered, mandVal);
