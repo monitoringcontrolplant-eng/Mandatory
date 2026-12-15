@@ -760,26 +760,10 @@
       };
     });
 
-    const closeUnits = data.filter(d => d.status === 'CLOSE').map(row => {
-      const notClosedItems = Object.values(row.mandatory)
-        .filter(m => m.hasAnyValue && m.status !== "CLOSE")
-        .map(m => `${m.label} (${m.actualVal || 'PLANNING'})`);
-      return {
-        tgl: row.tgl,
-        unit: row.unit,
-        pit: row.pit,
-        model: row.model,
-        section: row.section,
-        ps: row.ps,
-        status: 'CLOSE',
-        note: notClosedItems.length ? `Catatan: ${notClosedItems.join(", ")}` : "Seluruh item mandatory aktif CLOSE"
-      };
-    });
-
     return {
       total, closeCount, openCount, pct,
       mandPlan, mandClose, mandOpen, mandPct,
-      sectionBreakdown, mandatoryBreakdown, openUnits, closeUnits
+      sectionBreakdown, mandatoryBreakdown, openUnits
     };
   }
 
@@ -983,7 +967,7 @@
 
     yPos = doc.lastAutoTable.finalY + 7;
 
-    // 2. Breakdown per Section (Rata tengah rapi di semua kolom angka)
+    // 2. Breakdown per Section
     yPos = ensureSpaceForBlock(doc, yPos, 45, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
@@ -1013,7 +997,7 @@
 
     yPos = doc.lastAutoTable.finalY + 7;
 
-    // 3. Pencapaian Item Mandatory Aktif (Rata tengah rapi di semua kolom angka)
+    // 3. Pencapaian Item Mandatory Aktif
     yPos = ensureSpaceForBlock(doc, yPos, 65, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
@@ -1126,38 +1110,10 @@
         : [["-", "Tidak ada unit berstatus OPEN sesuai filter aktif", "", "", "", ""]]
     });
 
-    yPos = doc.lastAutoTable.finalY + 8;
-
-    // 6. Daftar Unit Status CLOSE
-    yPos = ensureSpaceForBlock(doc, yPos, 24, marginX, pageHeight);
-    doc.setTextColor(15, 23, 42);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.text(`6. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)`, marginX, yPos);
-    yPos += 3;
-
-    doc.autoTable({
-      startY: yPos,
-      margin: { left: marginX, right: marginX },
-      theme: 'grid',
-      headStyles: { fillColor: [21, 128, 61], fontSize: 8, halign: 'center' },
-      bodyStyles: { fontSize: 7.8 },
-      columnStyles: {
-        0: { halign: 'center', fontStyle: 'bold' },
-        2: { halign: 'center' },
-        3: { halign: 'center' },
-        4: { halign: 'center', fontStyle: 'bold' }
-      },
-      head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Keterangan"]],
-      body: stats.closeUnits.length > 0
-        ? stats.closeUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.note])
-        : [["-", "Tidak ada unit berstatus CLOSE sesuai filter aktif", "", "", "", ""]]
-    });
-
     const safePit = f.pitVal.replace(/\s+/g, "_");
     const safeDate = (f.rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
     doc.save(`Report_Monitoring_${safePit}_${safeDate}.pdf`);
-    showToast("File PDF beserta grafik berhasil diunduh!", false);
+    showToast("File PDF berhasil diunduh!", false);
   }
 
   function updateKPI(data, selectedMandKey) {
