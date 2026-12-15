@@ -68,7 +68,7 @@
       <option value="">Semua Bulan</option>
     </select>
 
-    <!-- Filter Tanggal: bisa pilih "Hanya Tgl (=)" atau "Cut-Off s.d. (<=)" -->
+    <!-- Filter Tanggal: bisa pilih "Hanya Tgl Ini (=)" atau "Cut-Off s.d. Tgl (<=)" -->
     <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
       <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
         <option value="exact">Hanya Tgl (=)</option>
@@ -217,10 +217,7 @@
   <div class="row g-3 mb-4">
     <div class="col-12">
       <div class="card shadow-sm">
-        <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span>Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs TOTAL OPEN / BELUM CLOSE)</span>
-          <small class="text-muted fw-normal" id="mandChartTotalNote">Total Unit Terfilter: 0</small>
-        </div>
+        <div class="card-header bg-white fw-bold small">Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN / PLANNING)</div>
         <div class="card-body">
           <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
         </div>
@@ -276,17 +273,11 @@
       chart.data.datasets.forEach((dataset, datasetIndex) => {
         if (!chart.isDatasetVisible(datasetIndex)) return;
         const meta = chart.getDatasetMeta(datasetIndex);
-        const totalBase = Number(dataset.totalRef || 0);
-        const showPct = Boolean(dataset.showPctOfTotal && totalBase > 0);
-
         meta.data.forEach((barElement, index) => {
           const val = Number(dataset.data[index] || 0);
           if (val <= 0) return;
           ctx.fillStyle = '#212529';
-          const labelText = showPct
-            ? `${val.toLocaleString('id-ID')} (${Math.round((val / totalBase) * 100)}%)`
-            : val.toLocaleString('id-ID');
-          ctx.fillText(labelText, barElement.x, barElement.y - 3);
+          ctx.fillText(val.toLocaleString('id-ID'), barElement.x, barElement.y - 3);
         });
       });
 
@@ -671,6 +662,7 @@
             ? d.dateTs <= targetTs
             : d.dateTs === targetTs;
         } else {
+          // Fallback pencocokan teks langsung bila user mengetik potongan tanggal
           matchDate = d.tglLower.includes(rawDateInput.toLowerCase());
         }
       }
@@ -742,10 +734,6 @@
   }
 
   function updateCharts(data, selectedMandKey) {
-    const totalFilteredUnits = data.length;
-    document.getElementById('mandChartTotalNote').innerText =
-      `Total Semua Unit Terfilter: ${totalFilteredUnits.toLocaleString('id-ID')}`;
-
     const psClose = data.filter(d => d.status === 'CLOSE').length;
     const psOpen = data.filter(d => d.status === 'OPEN').length;
     const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
@@ -829,7 +817,6 @@
       }
     });
 
-    // Grafik Mandatory: CLOSE / DONE vs TOTAL OPEN (semua unit terfilter yang belum CLOSE)
     const chartItems = selectedMandKey
       ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
       : MANDATORY_CONFIG;
@@ -838,10 +825,10 @@
     const mandCloseSeries = chartItems.map(item =>
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE").length
     );
-    const mandTotalOpenSeries = chartItems.map(item =>
-      data.filter(row => !(row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE")).length
+    const mandOpenSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].hasAnyValue && row.mandatory[item.key].status !== "CLOSE").length
     );
-    const maxMandVal = Math.max(...mandCloseSeries, ...mandTotalOpenSeries, 5);
+    const maxMandVal = Math.max(...mandCloseSeries, ...mandOpenSeries, 5);
 
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
@@ -855,19 +842,15 @@
             backgroundColor: '#198754',
             borderColor: '#157347',
             borderWidth: 1,
-            borderRadius: 4,
-            totalRef: totalFilteredUnits,
-            showPctOfTotal: false
+            borderRadius: 4
           },
           {
-            label: 'TOTAL OPEN (DARI TOTAL UNIT)',
-            data: mandTotalOpenSeries,
+            label: 'OPEN / PLANNING',
+            data: mandOpenSeries,
             backgroundColor: '#dc3545',
             borderColor: '#bb2d3b',
             borderWidth: 1,
-            borderRadius: 4,
-            totalRef: totalFilteredUnits,
-            showPctOfTotal: true
+            borderRadius: 4
           }
         ]
       },
@@ -876,21 +859,7 @@
         responsive: true,
         maintainAspectRatio: false,
         layout: { padding: { top: 20 } },
-        plugins: {
-          legend: { position: 'bottom' },
-          tooltip: {
-            callbacks: {
-              label: function(ctx) {
-                const val = Number(ctx.raw || 0);
-                if (ctx.datasetIndex === 1 && totalFilteredUnits > 0) {
-                  const pctOpen = Math.round((val / totalFilteredUnits) * 100);
-                  return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')} dari ${totalFilteredUnits.toLocaleString('id-ID')} unit (${pctOpen}% OPEN)`;
-                }
-                return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')}`;
-              }
-            }
-          }
-        },
+        plugins: { legend: { position: 'bottom' } },
         scales: {
           x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
           y: { beginAtZero: true, suggestedMax: Math.ceil(maxMandVal * 1.15) }
