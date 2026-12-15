@@ -69,7 +69,7 @@
     </select>
     <div class="d-flex align-items-center bg-white rounded px-2 py-1 border">
       <label for="filterCutoffDate" class="small fw-bold text-dark me-1 mb-0 text-nowrap">Cut-Off Tgl:</label>
-      <input type="date" id="filterCutoffDate" class="form-control form-control-sm border-0 p-0 fw-bold" style="width: auto;" onchange="applyFilters()">
+      <input type="date" id="filterCutoffDate" class="form-control form-control-sm border-0 p-0 fw-bold" style="width: auto;" onchange="applyFilters()" oninput="applyFilters()">
     </div>
     <select id="filterMandatory" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
       <option value="">Semua Item Mandatory Aktif</option>
@@ -95,7 +95,7 @@
     <div class="col-6 col-md-3">
       <div class="card kpi-card shadow-sm h-100">
         <div class="card-body">
-          <div class="text-muted small fw-bold">TOTAL PLAN UNIT</div>
+          <div class="text-muted small fw-bold">TOTAL PLAN UNIT (PS)</div>
           <h3 class="fw-bold mb-0 mt-1" id="kpiTotal">0</h3>
         </div>
       </div>
@@ -182,7 +182,7 @@
     </div>
     <div class="col-md-4">
       <div class="card shadow-sm h-100">
-        <div class="card-header bg-white fw-bold small">Distribusi per PIT</div>
+        <div class="card-header bg-white fw-bold small">Total PS per PIT</div>
         <div class="card-body">
           <div class="chart-box"><canvas id="chartPit"></canvas></div>
         </div>
@@ -262,7 +262,7 @@
     }
   };
 
-  // Plugin label angka langsung pada bagian doughnut chart
+  // Plugin label angka langsung pada bagian doughnut chart (Total PS)
   const doughnutDataLabelsPlugin = {
     id: 'doughnutDataLabelsPlugin',
     afterDatasetsDraw(chart) {
@@ -336,9 +336,29 @@
 
   window.onload = loadData;
 
+  function toUtcDate(year, monthIdx, day) {
+    if (
+      Number.isNaN(year) || Number.isNaN(monthIdx) || Number.isNaN(day) ||
+      monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31
+    ) {
+      return null;
+    }
+    const d = new Date(Date.UTC(year, monthIdx, day));
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== monthIdx || d.getUTCDate() !== day) {
+      return null;
+    }
+    return d;
+  }
+
   function parseDateValue(rawDate) {
     const str = (rawDate || '').trim();
     if (!str) return null;
+
+    // Format YYYY-MM-DD (dari input type="date" atau ISO)
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (isoMatch) {
+      return toUtcDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
+    }
 
     // Format DD-MMM-YYYY atau DD/MMM/YYYY (contoh: 14-Dec-2026)
     const namedMatch = str.match(/^(\d{1,2})[-/\s]([A-Za-z]+)[-/\s](\d{4})$/);
@@ -348,40 +368,32 @@
       const year = parseInt(namedMatch[3], 10);
       const monthIdx = MONTH_SHORT_MAP[monKey];
       if (monthIdx !== undefined) {
-        return new Date(year, monthIdx, day);
+        return toUtcDate(year, monthIdx, day);
       }
-    }
-
-    // Format YYYY-MM-DD
-    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-    if (isoMatch) {
-      return new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
     }
 
     // Format DD/MM/YYYY atau DD-MM-YYYY
     const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
     if (dmyMatch) {
-      const a = parseInt(dmyMatch[1], 10);
-      const b = parseInt(dmyMatch[2], 10);
-      const y = parseInt(dmyMatch[3], 10);
-      if (b >= 1 && b <= 12) {
-        return new Date(y, b - 1, a);
-      }
+      const day = parseInt(dmyMatch[1], 10);
+      const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+      const year = parseInt(dmyMatch[3], 10);
+      return toUtcDate(year, monthIdx, day);
     }
 
     const fallback = new Date(str);
-    return isNaN(fallback.getTime()) ? null : new Date(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+    if (isNaN(fallback.getTime())) return null;
+    return toUtcDate(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
   }
 
   function formatYearKey(dateObj) {
     if (!dateObj) return "";
-    return String(dateObj.getFullYear());
+    return String(dateObj.getUTCFullYear());
   }
 
   function formatMonthKey(dateObj) {
     if (!dateObj) return "";
-    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-    return m;
+    return String(dateObj.getUTCMonth() + 1).padStart(2, "0");
   }
 
   function formatMonthLabel(monthCode) {
@@ -548,6 +560,7 @@
             return {
               tgl: tglStr,
               parsedDate,
+              dateTs: parsedDate ? parsedDate.getTime() : null,
               yearKey: formatYearKey(parsedDate),
               monthKey: formatMonthKey(parsedDate),
               unit: (r[2] || '').trim(),
@@ -587,6 +600,7 @@
     const keyword = document.getElementById('searchInput').value.toLowerCase();
 
     const cutoffDate = cutoffVal ? parseDateValue(cutoffVal) : null;
+    const cutoffTs = cutoffDate ? cutoffDate.getTime() : null;
 
     const filtered = allData.filter(d => {
       const matchPit = !pitVal || d.pit === pitVal;
@@ -596,8 +610,8 @@
       const matchMonth = !monthVal || d.monthKey === monthVal;
 
       let matchCutoff = true;
-      if (cutoffDate) {
-        matchCutoff = Boolean(d.parsedDate) && d.parsedDate.getTime() <= cutoffDate.getTime();
+      if (cutoffTs !== null) {
+        matchCutoff = d.dateTs !== null && d.dateTs <= cutoffTs;
       }
 
       const mandEntries = Object.values(d.mandatory);
@@ -718,8 +732,9 @@
       }
     });
 
+    // Grafik lingkaran: Total PS per PIT sesuai filter aktif
     const pits = ['BLP', 'STK', 'HRM'];
-    const pitCounts = pits.map(p => data.filter(d => d.pit === p).length);
+    const pitTotalPs = pits.map(p => data.filter(d => d.pit === p).length);
 
     if (chartPitInstance) chartPitInstance.destroy();
     chartPitInstance = new Chart(document.getElementById('chartPit'), {
@@ -727,12 +742,26 @@
       data: {
         labels: pits,
         datasets: [{
-          data: pitCounts,
+          label: 'Total PS',
+          data: pitTotalPs,
           backgroundColor: ['#0d6efd', '#198754', '#fd7e14']
         }]
       },
       plugins: [doughnutDataLabelsPlugin],
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return `${ctx.label}: ${Number(ctx.raw || 0).toLocaleString('id-ID')} PS`;
+              }
+            }
+          }
+        }
+      }
     });
 
     const chartItems = selectedMandKey
