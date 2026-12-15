@@ -7,6 +7,8 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     body { background-color: #f0f2f5; font-family: Arial, sans-serif; }
     .header-bar { background: linear-gradient(90deg, #ffc107, #ffca2c); color: #111; font-weight: bold; padding: 14px 20px; }
@@ -21,7 +23,6 @@
     .chart-box { position: relative; height: 270px; width: 100%; }
     .chart-box-lg { position: relative; height: 330px; width: 100%; }
 
-    /* Perbaikan header tabel agar nempel rapi tanpa ngambang */
     .table-scroll-box {
       max-height: 500px;
       overflow: auto;
@@ -34,64 +35,11 @@
       background-color: #f8f9fa;
       box-shadow: inset 0 -1px 0 #dee2e6;
     }
-
-    /* Area cetak PDF tersembunyi di layar normal, muncul saat print/save PDF */
-    #pdfReportPrintArea { display: none; }
-
-    @media print {
-      @page { size: A4 portrait; margin: 12mm 10mm; }
-      body { background-color: #ffffff !important; font-size: 9pt; color: #111; }
-      .no-print, .header-bar, .container-fluid.main-dashboard { display: none !important; }
-      #pdfReportPrintArea { display: block !important; }
-      .pdf-banner {
-        background-color: #0f172a !important;
-        color: #ffffff !important;
-        padding: 14px 16px;
-        border-bottom: 4px solid #eab308;
-        margin-bottom: 12px;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .pdf-kpi-table { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 10px -6px; }
-      .pdf-kpi-td {
-        width: 25%;
-        background: #fff;
-        border: 1px solid #cbd5e1;
-        border-top: 3px solid #2563eb;
-        border-radius: 4px;
-        padding: 7px 9px;
-      }
-      .pdf-kpi-td.green { border-top-color: #16a34a; }
-      .pdf-kpi-td.red { border-top-color: #dc2626; }
-      .pdf-kpi-td.amber { border-top-color: #d97706; }
-      .pdf-kpi-td.purple { border-top-color: #7c3aed; }
-      .pdf-table { width: 100%; border-collapse: collapse; font-size: 8.2pt; margin-bottom: 12px; }
-      .pdf-table th {
-        background-color: #1e293b !important;
-        color: #ffffff !important;
-        padding: 5px 6px;
-        border: 1px solid #1e293b;
-        text-align: left;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .pdf-table td { padding: 4px 6px; border: 1px solid #cbd5e1; vertical-align: top; }
-      .pdf-table tr { page-break-inside: avoid; }
-      .pdf-section-title {
-        font-size: 10.5pt;
-        font-weight: bold;
-        border-left: 4px solid #2563eb;
-        padding-left: 7px;
-        margin: 10px 0 6px 0;
-        page-break-after: avoid;
-      }
-    }
   </style>
 </head>
 <body>
 
-<!-- Toast Notifikasi Salin WA -->
-<div class="position-fixed bottom-0 end-0 p-3 no-print" style="z-index: 1080;">
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
   <div id="copyToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
     <div class="d-flex">
       <div class="toast-body fw-bold" id="copyToastMsg">Report WA berhasil disalin!</div>
@@ -100,7 +48,7 @@
   </div>
 </div>
 
-<div class="header-bar shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
+<div class="header-bar shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
   <div>
     <h5 class="m-0 fw-bold">DASHBOARD MONITORING - MANDATORY PROGRAM</h5>
     <small class="text-dark" id="lastUpdateText">Memuat sinkronisasi data...</small>
@@ -130,7 +78,6 @@
       <option value="">Semua Bulan</option>
     </select>
 
-    <!-- Filter Tanggal: bisa pilih "Hanya Tgl (=)" atau "Cut-Off s.d. (<=)" -->
     <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
       <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
         <option value="exact">Hanya Tgl (=)</option>
@@ -172,12 +119,11 @@
     <button class="btn btn-outline-dark btn-sm fw-bold" onclick="resetFilters()" title="Reset semua filter">Reset</button>
     <button class="btn btn-dark btn-sm fw-bold" onclick="loadData()">Refresh Data</button>
     <button class="btn btn-success btn-sm fw-bold" onclick="copyWaReport()" title="Salin teks report ke WhatsApp sesuai filter aktif">Salin WA</button>
-    <button class="btn btn-primary btn-sm fw-bold" onclick="downloadPdfReport()" title="Download / Cetak PDF report sesuai filter aktif">Download PDF</button>
+    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="downloadPdfReport()" title="Download file PDF report sesuai filter aktif">Download PDF</button>
   </div>
 </div>
 
-<div class="container-fluid px-4 main-dashboard">
-  <!-- Kartu Ringkasan KPI PS -->
+<div class="container-fluid px-4">
   <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
       <div class="card kpi-card shadow-sm h-100">
@@ -213,7 +159,6 @@
     </div>
   </div>
 
-  <!-- Kartu Ringkasan KPI Mandatory Aktif -->
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
       <div class="card kpi-card mand-card shadow-sm h-100">
@@ -249,7 +194,6 @@
     </div>
   </div>
 
-  <!-- Bagian Grafik PS -->
   <div class="row g-3 mb-4">
     <div class="col-md-4">
       <div class="card shadow-sm h-100">
@@ -277,7 +221,6 @@
     </div>
   </div>
 
-  <!-- Bagian Grafik Item Mandatory Aktif -->
   <div class="row g-3 mb-4">
     <div class="col-12">
       <div class="card shadow-sm">
@@ -292,7 +235,6 @@
     </div>
   </div>
 
-  <!-- Tabel Monitoring Data -->
   <div class="card shadow-sm mb-4">
     <div class="card-header bg-primary text-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span>Detail Monitoring Data & Mandatory Aktif (Menampilkan 150 Data Terbaru Sesuai Filter)</span>
@@ -322,9 +264,6 @@
     </div>
   </div>
 </div>
-
-<!-- Kontainer Laporan PDF Otomatis -->
-<div id="pdfReportPrintArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
@@ -858,7 +797,7 @@
       ? (dateMode === "cutoff" ? `Cut-Off s.d. ${rawDateInput}` : `Tanggal ${rawDateInput}`)
       : "Semua Tanggal";
 
-    return { pitVal, secVal, statVal, yearVal, monthVal, dateDesc, mandVal };
+    return { pitVal, secVal, statVal, yearVal, monthVal, dateDesc, mandVal, rawDateInput };
   }
 
   function buildWaReportText(data, selectedMandKey) {
@@ -917,8 +856,10 @@
     ].filter(line => line !== "").join("\n");
   }
 
-  function showToast(message) {
+  function showToast(message, isError) {
     const toastEl = document.getElementById('copyToast');
+    toastEl.classList.remove('text-bg-success', 'text-bg-danger');
+    toastEl.classList.add(isError ? 'text-bg-danger' : 'text-bg-success');
     document.getElementById('copyToastMsg').innerText = message;
     const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2500 });
     toast.show();
@@ -930,7 +871,7 @@
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
-        showToast("Report WA berhasil disalin ke clipboard!");
+        showToast("Report WA berhasil disalin ke clipboard!", false);
       }).catch(() => {
         fallbackCopyText(text);
       });
@@ -949,7 +890,7 @@
     ta.select();
     try {
       document.execCommand("copy");
-      showToast("Report WA berhasil disalin ke clipboard!");
+      showToast("Report WA berhasil disalin ke clipboard!", false);
     } catch (e) {
       alert("Gagal menyalin otomatis. Silakan salin teks berikut:\n\n" + text);
     }
@@ -957,138 +898,163 @@
   }
 
   function downloadPdfReport() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast("Library jsPDF belum termuat. Cek koneksi internet lalu coba lagi.", true);
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const mandVal = document.getElementById('filterMandatory').value;
     const stats = computeSummaryStats(currentFilteredData, mandVal);
     const f = getActiveFilterDescription();
-    const nowStr = new Date().toLocaleString('id-ID');
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const marginX = 12;
 
-    const secRowsHtml = stats.sectionBreakdown.map(s => `
-      <tr>
-        <td><strong>${s.sec}</strong></td>
-        <td class="text-end fw-bold">${s.close}</td>
-        <td class="text-end fw-bold">${s.open}</td>
-        <td class="text-end fw-bold">${s.total}</td>
-        <td class="text-end fw-bold">${s.pct}%</td>
-      </tr>
-    `).join("") + `
-      <tr>
-        <td><strong>TOTAL</strong></td>
-        <td class="text-end fw-bold">${stats.closeCount}</td>
-        <td class="text-end fw-bold">${stats.openCount}</td>
-        <td class="text-end fw-bold">${stats.total}</td>
-        <td class="text-end fw-bold">${stats.pct}%</td>
-      </tr>
-    `;
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 24, 'F');
+    doc.setFillColor(234, 179, 8);
+    doc.rect(0, 24, pageWidth, 1.5, 'F');
 
-    const mandRowsHtml = stats.mandatoryBreakdown.map(m => `
-      <tr>
-        <td>${m.label}</td>
-        <td class="text-end fw-bold">${m.close}</td>
-        <td class="text-end fw-bold">${m.open}</td>
-        <td class="text-end fw-bold">${m.total}</td>
-      </tr>
-    `).join("");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text("LAPORAN MONITORING PS & MANDATORY PROGRAM", marginX, 11);
 
-    const openRowsHtml = stats.openUnits.length > 0
-      ? stats.openUnits.map(u => `
-          <tr>
-            <td><strong>${u.unit}</strong></td>
-            <td>${u.model}</td>
-            <td>${u.section}</td>
-            <td>${u.ps}</td>
-            <td><span class="badge-open">OPEN</span></td>
-            <td>${u.pendingItems}</td>
-          </tr>
-        `).join("")
-      : `<tr><td colspan="6" class="text-center text-muted">Tidak ada unit berstatus OPEN sesuai filter aktif.</td></tr>`;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(203, 213, 225);
+    doc.text(
+      `Filter: ${f.pitVal} | ${f.dateDesc} | ${f.secVal} | ${f.statVal} | Dicetak: ${new Date().toLocaleString('id-ID')}`,
+      marginX,
+      18.5
+    );
 
-    const closeRowsHtml = stats.closeUnits.length > 0
-      ? stats.closeUnits.map(u => `
-          <tr>
-            <td><strong>${u.unit}</strong></td>
-            <td>${u.model}</td>
-            <td>${u.section}</td>
-            <td>${u.ps}</td>
-            <td><span class="badge-close">CLOSE</span></td>
-            <td>${u.note}</td>
-          </tr>
-        `).join("")
-      : `<tr><td colspan="6" class="text-center text-muted">Tidak ada unit berstatus CLOSE sesuai filter aktif.</td></tr>`;
+    let yPos = 32;
 
-    document.getElementById('pdfReportPrintArea').innerHTML = `
-      <div class="pdf-banner">
-        <div style="display:inline-block;background:#eab308;color:#0f172a;font-weight:bold;font-size:7.5pt;padding:2px 7px;border-radius:3px;margin-bottom:5px;">DAILY MONITORING REPORT</div>
-        <h4 class="m-0 fw-bold">LAPORAN MONITORING PS & MANDATORY PROGRAM</h4>
-        <div style="font-size:8.5pt;color:#cbd5e1;margin-top:3px;">
-          Filter: <strong>${f.pitVal}</strong> &bull; <strong>${f.dateDesc}</strong> &bull; <strong>${f.secVal}</strong> &bull; <strong>${f.statVal}</strong> &bull; Dicetak: <strong>${nowStr}</strong>
-        </div>
-      </div>
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("1. Ringkasan Pencapaian Utama (KPI)", marginX, yPos);
+    yPos += 3;
 
-      <div class="pdf-section-title">1. Ringkasan Pencapaian Utama (KPI)</div>
-      <table class="pdf-kpi-table">
-        <tr>
-          <td class="pdf-kpi-td"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">TOTAL PLAN UNIT (PS)</div><div style="font-size:14pt;font-weight:bold;">${stats.total.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td green"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">STATUS PS CLOSE</div><div style="font-size:14pt;font-weight:bold;color:#16a34a;">${stats.closeCount.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td red"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">STATUS PS OPEN</div><div style="font-size:14pt;font-weight:bold;color:#dc2626;">${stats.openCount.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td amber"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">ACHIEVEMENT PS</div><div style="font-size:14pt;font-weight:bold;color:#2563eb;">${stats.pct}%</div></td>
-        </tr>
-      </table>
-      <table class="pdf-kpi-table">
-        <tr>
-          <td class="pdf-kpi-td purple"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY PLAN (AKTIF)</div><div style="font-size:14pt;font-weight:bold;color:#7c3aed;">${stats.mandPlan.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td green"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY CLOSE / DONE</div><div style="font-size:14pt;font-weight:bold;color:#16a34a;">${stats.mandClose.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td red"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">MANDATORY OPEN / PLAN</div><div style="font-size:14pt;font-weight:bold;color:#dc2626;">${stats.mandOpen.toLocaleString('id-ID')}</div></td>
-          <td class="pdf-kpi-td amber"><div style="font-size:7.5pt;color:#64748b;font-weight:bold;">ACHIEVEMENT MANDATORY</div><div style="font-size:14pt;font-weight:bold;color:#2563eb;">${stats.mandPct}%</div></td>
-        </tr>
-      </table>
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
+      bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
+      head: [["Total Plan Unit (PS)", "Status PS Close", "Status PS Open", "Achievement PS"]],
+      body: [[
+        stats.total.toLocaleString('id-ID'),
+        stats.closeCount.toLocaleString('id-ID'),
+        stats.openCount.toLocaleString('id-ID'),
+        `${stats.pct}%`
+      ]]
+    });
 
-      <div class="row g-2">
-        <div class="col-6">
-          <div class="pdf-section-title">2. Breakdown PS per Section</div>
-          <table class="pdf-table">
-            <thead>
-              <tr><th>Section</th><th class="text-end">Close</th><th class="text-end">Open</th><th class="text-end">Total</th><th class="text-end">Achv (%)</th></tr>
-            </thead>
-            <tbody>${secRowsHtml}</tbody>
-          </table>
-        </div>
-        <div class="col-6">
-          <div class="pdf-section-title">3. Pencapaian Item Mandatory Aktif</div>
-          <table class="pdf-table">
-            <thead>
-              <tr><th>Item Mandatory</th><th class="text-end">Close</th><th class="text-end">Open</th><th class="text-end">Total</th></tr>
-            </thead>
-            <tbody>${mandRowsHtml}</tbody>
-          </table>
-        </div>
-      </div>
+    yPos = doc.lastAutoTable.finalY + 3;
 
-      <div class="pdf-section-title">4. Daftar Unit Status OPEN (Prioritas Follow Up — ${stats.openUnits.length} Unit)</div>
-      <table class="pdf-table">
-        <thead>
-          <tr><th style="width:11%;">Unit</th><th style="width:16%;">Model</th><th style="width:11%;">Section</th><th style="width:9%;">PS Tipe</th><th style="width:9%;">Status</th><th>Item Mandatory Belum Close</th></tr>
-        </thead>
-        <tbody>${openRowsHtml}</tbody>
-      </table>
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [88, 28, 135], fontSize: 8 },
+      bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
+      head: [["Mandatory Plan (Aktif)", "Mandatory Close / Done", "Mandatory Open / Plan", "Achievement Mandatory"]],
+      body: [[
+        stats.mandPlan.toLocaleString('id-ID'),
+        stats.mandClose.toLocaleString('id-ID'),
+        stats.mandOpen.toLocaleString('id-ID'),
+        `${stats.mandPct}%`
+      ]]
+    });
 
-      <div class="pdf-section-title">5. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)</div>
-      <table class="pdf-table">
-        <thead>
-          <tr><th style="width:11%;">Unit</th><th style="width:16%;">Model</th><th style="width:11%;">Section</th><th style="width:10%;">PS Tipe</th><th style="width:9%;">Status</th><th>Keterangan</th></tr>
-        </thead>
-        <tbody>${closeRowsHtml}</tbody>
-      </table>
+    yPos = doc.lastAutoTable.finalY + 8;
 
-      <div style="font-size:7.5pt;color:#64748b;text-align:right;border-top:1px solid #cbd5e1;padding-top:4px;">
-        Sumber Data: Dashboard Monitoring - Mandatory Program (Tab INPUT) &bull; Pilih "Save as PDF" pada dialog cetak untuk menyimpan file PDF
-      </div>
-    `;
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("2. Breakdown PS per Section", marginX, yPos);
+    yPos += 3;
 
-    const prevTitle = document.title;
-    const safeDate = (rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
-    document.title = `Report_Monitoring_${f.pitVal.replace(/\s+/g, "_")}_${safeDate}`;
-    window.print();
-    setTimeout(() => { document.title = prevTitle; }, 500);
+    const secBody = stats.sectionBreakdown.map(s => [s.sec, s.close, s.open, s.total, `${s.pct}%`]);
+    secBody.push(["TOTAL", stats.closeCount, stats.openCount, stats.total, `${stats.pct}%`]);
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
+      head: [["Section", "Close", "Open", "Total Plan", "Achv (%)"]],
+      body: secBody
+    });
+
+    yPos = doc.lastAutoTable.finalY + 8;
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("3. Pencapaian Item Mandatory Aktif", marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
+      bodyStyles: { fontSize: 8 },
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+      head: [["Item Mandatory", "Close", "Open", "Total"]],
+      body: stats.mandatoryBreakdown.map(m => [m.label, m.close, m.open, m.total])
+    });
+
+    yPos = doc.lastAutoTable.finalY + 8;
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(`4. Daftar Unit Status OPEN (${stats.openUnits.length} Unit)`, marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [185, 28, 28], fontSize: 8 },
+      bodyStyles: { fontSize: 7.8 },
+      head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Item Mandatory Belum Close"]],
+      body: stats.openUnits.length > 0
+        ? stats.openUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.pendingItems])
+        : [["-", "Tidak ada unit berstatus OPEN sesuai filter aktif", "", "", "", ""]]
+    });
+
+    yPos = doc.lastAutoTable.finalY + 8;
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(`5. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)`, marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [21, 128, 61], fontSize: 8 },
+      bodyStyles: { fontSize: 7.8 },
+      head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Keterangan"]],
+      body: stats.closeUnits.length > 0
+        ? stats.closeUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.note])
+        : [["-", "Tidak ada unit berstatus CLOSE sesuai filter aktif", "", "", "", ""]]
+    });
+
+    const safePit = f.pitVal.replace(/\s+/g, "_");
+    const safeDate = (f.rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
+    doc.save(`Report_Monitoring_${safePit}_${safeDate}.pdf`);
+    showToast("File PDF berhasil diunduh!", false);
   }
 
   function updateKPI(data, selectedMandKey) {
@@ -1232,7 +1198,7 @@
             borderWidth: 1,
             borderRadius: 4,
             totalRef: totalFilteredUnits,
-            showPctOfTotal: true
+            showPctOfTotal: false
           }
         ]
       },
