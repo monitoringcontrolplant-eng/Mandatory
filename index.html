@@ -897,6 +897,14 @@
     document.body.removeChild(ta);
   }
 
+  function ensureSpaceForBlock(doc, yPos, neededHeight, marginX, pageHeight) {
+    if (yPos + neededHeight > pageHeight - 14) {
+      doc.addPage();
+      return 16;
+    }
+    return yPos;
+  }
+
   function downloadPdfReport() {
     if (!window.jspdf || !window.jspdf.jsPDF) {
       showToast("Library jsPDF belum termuat. Cek koneksi internet lalu coba lagi.", true);
@@ -909,7 +917,9 @@
     const stats = computeSummaryStats(currentFilteredData, mandVal);
     const f = getActiveFilterDescription();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const marginX = 12;
+    const contentWidth = pageWidth - marginX * 2;
 
     doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, pageWidth, 24, 'F');
@@ -930,8 +940,9 @@
       18.5
     );
 
-    let yPos = 32;
+    let yPos = 31;
 
+    // 1. Ringkasan KPI
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
@@ -942,7 +953,7 @@
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'grid',
-      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
       bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
       head: [["Total Plan Unit (PS)", "Status PS Close", "Status PS Open", "Achievement PS"]],
       body: [[
@@ -959,7 +970,7 @@
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'grid',
-      headStyles: { fillColor: [88, 28, 135], fontSize: 8 },
+      headStyles: { fillColor: [88, 28, 135], fontSize: 8, halign: 'center' },
       bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
       head: [["Mandatory Plan (Aktif)", "Mandatory Close / Done", "Mandatory Open / Plan", "Achievement Mandatory"]],
       body: [[
@@ -970,8 +981,10 @@
       ]]
     });
 
-    yPos = doc.lastAutoTable.finalY + 8;
+    yPos = doc.lastAutoTable.finalY + 7;
 
+    // 2. Breakdown per Section (Rata tengah rapi di semua kolom angka)
+    yPos = ensureSpaceForBlock(doc, yPos, 45, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
@@ -985,15 +998,23 @@
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'striped',
-      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
-      bodyStyles: { fontSize: 8 },
-      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } },
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
+      styles: { fontSize: 8.2, cellPadding: 2.2 },
+      columnStyles: {
+        0: { halign: 'left', fontStyle: 'bold' },
+        1: { halign: 'center' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center' }
+      },
       head: [["Section", "Close", "Open", "Total Plan", "Achv (%)"]],
       body: secBody
     });
 
-    yPos = doc.lastAutoTable.finalY + 8;
+    yPos = doc.lastAutoTable.finalY + 7;
 
+    // 3. Pencapaian Item Mandatory Aktif (Rata tengah rapi di semua kolom angka)
+    yPos = ensureSpaceForBlock(doc, yPos, 65, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
@@ -1004,27 +1025,101 @@
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'striped',
-      headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
-      bodyStyles: { fontSize: 8 },
-      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
+      styles: { fontSize: 8.2, cellPadding: 2.2 },
+      columnStyles: {
+        0: { halign: 'left', fontStyle: 'bold' },
+        1: { halign: 'center' },
+        2: { halign: 'center' },
+        3: { halign: 'center' }
+      },
       head: [["Item Mandatory", "Close", "Open", "Total"]],
       body: stats.mandatoryBreakdown.map(m => [m.label, m.close, m.open, m.total])
     });
 
     yPos = doc.lastAutoTable.finalY + 8;
 
+    // 4. Visualisasi Grafik dari Sistem
+    const chartCaptures = [
+      { title: "Perbandingan Status PS vs PSCS", instance: chartStatusInstance, h: 52 },
+      { title: "Jumlah Plan per Section (A2B / WHEEL / SUPPORT)", instance: chartSectionInstance, h: 52 },
+      { title: "Total PS per PIT", instance: chartPitInstance, h: 52 },
+      { title: "Monitoring Pencapaian per Item Mandatory Aktif", instance: chartMandatoryInstance, h: 66 }
+    ].filter(item => item.instance && typeof item.instance.toBase64Image === 'function');
+
+    if (chartCaptures.length > 0) {
+      yPos = ensureSpaceForBlock(doc, yPos, 62, marginX, pageHeight);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text("4. Grafik Monitoring (Sesuai Tampilan Sistem)", marginX, yPos);
+      yPos += 4;
+
+      const gap = 4;
+      const halfW = (contentWidth - gap) / 2;
+
+      for (let i = 0; i < 3; i += 2) {
+        const leftChart = chartCaptures[i];
+        const rightChart = chartCaptures[i + 1];
+        const rowH = Math.max(leftChart ? leftChart.h : 0, rightChart ? rightChart.h : 0) + 7;
+        yPos = ensureSpaceForBlock(doc, yPos, rowH, marginX, pageHeight);
+
+        if (leftChart) {
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(leftChart.title, marginX, yPos + 3.5);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(marginX, yPos + 5, halfW, leftChart.h);
+          doc.addImage(leftChart.instance.toBase64Image('image/png', 1), 'PNG', marginX + 1, yPos + 6, halfW - 2, leftChart.h - 2);
+        }
+
+        if (rightChart) {
+          const rx = marginX + halfW + gap;
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(rightChart.title, rx, yPos + 3.5);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(rx, yPos + 5, halfW, rightChart.h);
+          doc.addImage(rightChart.instance.toBase64Image('image/png', 1), 'PNG', rx + 1, yPos + 6, halfW - 2, rightChart.h - 2);
+        }
+
+        yPos += rowH + 3;
+      }
+
+      const mandChart = chartCaptures[3];
+      if (mandChart) {
+        const mandBlockH = mandChart.h + 8;
+        yPos = ensureSpaceForBlock(doc, yPos, mandBlockH, marginX, pageHeight);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text(mandChart.title, marginX, yPos + 3.5);
+        doc.setDrawColor(203, 213, 225);
+        doc.rect(marginX, yPos + 5, contentWidth, mandChart.h);
+        doc.addImage(mandChart.instance.toBase64Image('image/png', 1), 'PNG', marginX + 1, yPos + 6, contentWidth - 2, mandChart.h - 2);
+        yPos += mandBlockH + 4;
+      }
+    }
+
+    // 5. Daftar Unit Status OPEN
+    yPos = ensureSpaceForBlock(doc, yPos, 24, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.text(`4. Daftar Unit Status OPEN (${stats.openUnits.length} Unit)`, marginX, yPos);
+    doc.text(`5. Daftar Unit Status OPEN (${stats.openUnits.length} Unit)`, marginX, yPos);
     yPos += 3;
 
     doc.autoTable({
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'grid',
-      headStyles: { fillColor: [185, 28, 28], fontSize: 8 },
+      headStyles: { fillColor: [185, 28, 28], fontSize: 8, halign: 'center' },
       bodyStyles: { fontSize: 7.8 },
+      columnStyles: {
+        0: { halign: 'center', fontStyle: 'bold' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center', fontStyle: 'bold' }
+      },
       head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Item Mandatory Belum Close"]],
       body: stats.openUnits.length > 0
         ? stats.openUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.pendingItems])
@@ -1033,18 +1128,26 @@
 
     yPos = doc.lastAutoTable.finalY + 8;
 
+    // 6. Daftar Unit Status CLOSE
+    yPos = ensureSpaceForBlock(doc, yPos, 24, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.text(`5. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)`, marginX, yPos);
+    doc.text(`6. Daftar Unit Status CLOSE (${stats.closeUnits.length} Unit)`, marginX, yPos);
     yPos += 3;
 
     doc.autoTable({
       startY: yPos,
       margin: { left: marginX, right: marginX },
       theme: 'grid',
-      headStyles: { fillColor: [21, 128, 61], fontSize: 8 },
+      headStyles: { fillColor: [21, 128, 61], fontSize: 8, halign: 'center' },
       bodyStyles: { fontSize: 7.8 },
+      columnStyles: {
+        0: { halign: 'center', fontStyle: 'bold' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center', fontStyle: 'bold' }
+      },
       head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Keterangan"]],
       body: stats.closeUnits.length > 0
         ? stats.closeUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.note])
@@ -1054,7 +1157,7 @@
     const safePit = f.pitVal.replace(/\s+/g, "_");
     const safeDate = (f.rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
     doc.save(`Report_Monitoring_${safePit}_${safeDate}.pdf`);
-    showToast("File PDF berhasil diunduh!", false);
+    showToast("File PDF beserta grafik berhasil diunduh!", false);
   }
 
   function updateKPI(data, selectedMandKey) {
