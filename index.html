@@ -23,6 +23,58 @@
     .chart-box { position: relative; height: 270px; width: 100%; }
     .chart-box-lg { position: relative; height: 330px; width: 100%; }
 
+    .date-filter-box {
+      display: inline-flex;
+      align-items: center;
+      background-color: #ffffff;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      padding: 2px 8px;
+      gap: 6px;
+      height: 31px;
+    }
+    .date-mode-select {
+      border: 0;
+      background: transparent;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #212529;
+      padding: 0 18px 0 2px;
+      width: auto;
+      cursor: pointer;
+    }
+    .date-mode-select:focus { outline: none; box-shadow: none; }
+    .date-text-input {
+      border: 0;
+      border-left: 1px solid #e9ecef;
+      border-radius: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #212529;
+      width: 105px;
+      padding: 0 0 0 8px;
+      background: transparent;
+    }
+    .date-text-input:focus { outline: none; box-shadow: none; }
+    .date-picker-btn {
+      border: 0;
+      background: transparent;
+      padding: 0 2px;
+      line-height: 1;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hidden-date-picker {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
     .table-scroll-box {
       max-height: 500px;
       overflow: auto;
@@ -78,27 +130,26 @@
       <option value="">Semua Bulan</option>
     </select>
 
-    <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
-      <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
+    <div class="date-filter-box">
+      <select id="filterDateMode" class="form-select date-mode-select" onchange="applyFilters()">
         <option value="exact">Hanya Tgl (=)</option>
-        <option value="cutoff">Cut-Off s.d. (<=)</option>
+        <option value="cutoff">Cut-Off (<=)</option>
       </select>
       <input
         type="text"
         id="filterDateInput"
-        class="form-control form-control-sm border-0 p-0 fw-bold"
-        style="width: 118px;"
+        class="date-text-input"
         placeholder="14-Dec-2026"
         title="Ketik tanggal: 14-Dec-2026, 14/12/2026, atau 2026-12-14"
         oninput="applyFilters()"
         onchange="applyFilters()"
       >
+      <button type="button" class="date-picker-btn" title="Pilih dari kalender" onclick="openDatePicker()">📅</button>
       <input
         type="date"
         id="filterDatePicker"
-        class="form-control form-control-sm border-0 p-0"
-        style="width: 24px;"
-        title="Pilih dari kalender"
+        class="hidden-date-picker"
+        tabindex="-1"
         onchange="syncDateFromPicker()"
       >
     </div>
@@ -343,7 +394,6 @@
   ];
 
   const CLOSE_TOKENS = ["CLOSE", "CLOSED", "DONE", "OK", "COMPLETE", "COMPLETED", "SELESAI"];
-  const OPEN_TOKENS = ["OPEN", "PLANNING", "PLAN", "UNCOMPLETE", "PENDING", "BELUM"];
 
   const MONTH_NAMES_ID = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -427,6 +477,24 @@
     const m = MONTH_SHORT_EN[dateObj.getUTCMonth()];
     const y = dateObj.getUTCFullYear();
     return `${d}-${m}-${y}`;
+  }
+
+  function openDatePicker() {
+    const picker = document.getElementById("filterDatePicker");
+    const currentInput = document.getElementById("filterDateInput").value.trim();
+    const parsed = parseDateValue(currentInput);
+    if (parsed) {
+      const y = parsed.getUTCFullYear();
+      const m = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(parsed.getUTCDate()).padStart(2, "0");
+      picker.value = `${y}-${m}-${d}`;
+    }
+    if (typeof picker.showPicker === "function") {
+      picker.showPicker();
+    } else {
+      picker.focus();
+      picker.click();
+    }
   }
 
   function syncDateFromPicker() {
@@ -561,11 +629,6 @@
       const planHasClose = hasCloseToken(planVal);
       const actualHasClose = hasCloseToken(actualVal);
 
-      // Aturan:
-      // - Harus ada tulisan PLANNING (di plan atau actual) agar item mandatory ini terhitung
-      // - Jika di samping tulisan PLANNING sudah CLOSE (actual CLOSE atau teks mengandung CLOSE), maka CLOSE
-      // - Jika ada tulisan PLANNING dan belum CLOSE, maka OPEN
-      // - Jika tidak ada tulisan PLANNING, maka tidak terhitung (NONE)
       const isTrackedPlanning = planHasPlanning || actualHasPlanning;
       let status = "NONE";
       if (isTrackedPlanning) {
@@ -929,7 +992,6 @@
 
     let yPos = 31;
 
-    // 1. Ringkasan KPI
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
@@ -970,7 +1032,6 @@
 
     yPos = doc.lastAutoTable.finalY + 7;
 
-    // 2. Breakdown per Section
     yPos = ensureSpaceForBlock(doc, yPos, 45, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
@@ -1000,7 +1061,6 @@
 
     yPos = doc.lastAutoTable.finalY + 7;
 
-    // 3. Pencapaian Item Mandatory Aktif
     yPos = ensureSpaceForBlock(doc, yPos, 65, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
@@ -1026,7 +1086,6 @@
 
     yPos = doc.lastAutoTable.finalY + 8;
 
-    // 4. Visualisasi Grafik dari Sistem
     const chartCaptures = [
       { title: "Perbandingan Status PS vs PSCS", instance: chartStatusInstance, h: 52 },
       { title: "Jumlah Plan per Section (A2B / WHEEL / SUPPORT)", instance: chartSectionInstance, h: 52 },
@@ -1087,7 +1146,6 @@
       }
     }
 
-    // 5. Daftar Unit Status OPEN
     yPos = ensureSpaceForBlock(doc, yPos, 24, marginX, pageHeight);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
