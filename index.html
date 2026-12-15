@@ -225,7 +225,7 @@
     <div class="col-12">
       <div class="card shadow-sm">
         <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span>Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs TOTAL OPEN / BELUM CLOSE)</span>
+          <span>Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN PLANNING)</span>
           <small class="text-muted fw-normal" id="mandChartTotalNote">Total Unit Terfilter: 0</small>
         </div>
         <div class="card-body">
@@ -497,16 +497,15 @@
     applyFilters();
   }
 
-  function normalizeState(val) {
+  function hasPlanningToken(val) {
     const v = (val || '').trim().toUpperCase();
-    if (!v) return "NONE";
-    if (CLOSE_TOKENS.some(t => v === t || v.includes("CLOSE") || v.includes("DONE") || v.includes("SELESAI"))) {
-      return "CLOSE";
-    }
-    if (OPEN_TOKENS.some(t => v === t || v.includes("OPEN") || v.includes("PLAN"))) {
-      return "OPEN";
-    }
-    return "FILLED";
+    return Boolean(v) && v.includes("PLANNING");
+  }
+
+  function hasCloseToken(val) {
+    const v = (val || '').trim().toUpperCase();
+    if (!v) return false;
+    return CLOSE_TOKENS.some(t => v === t || v.includes("CLOSE") || v.includes("DONE") || v.includes("SELESAI"));
   }
 
   function buildColumnIndexMap(rows, headerIndex) {
@@ -557,16 +556,20 @@
         }
       });
 
-      const actualState = normalizeState(actualVal);
-      const hasPlan = Boolean(planVal);
-      const hasActual = Boolean(actualVal);
-      const hasAnyValue = hasPlan || hasActual;
+      const planHasPlanning = hasPlanningToken(planVal);
+      const actualHasPlanning = hasPlanningToken(actualVal);
+      const planHasClose = hasCloseToken(planVal);
+      const actualHasClose = hasCloseToken(actualVal);
 
+      // Aturan:
+      // - Harus ada tulisan PLANNING (di plan atau actual) agar item mandatory ini terhitung
+      // - Jika di samping tulisan PLANNING sudah CLOSE (actual CLOSE atau teks mengandung CLOSE), maka CLOSE
+      // - Jika ada tulisan PLANNING dan belum CLOSE, maka OPEN
+      // - Jika tidak ada tulisan PLANNING, maka tidak terhitung (NONE)
+      const isTrackedPlanning = planHasPlanning || actualHasPlanning;
       let status = "NONE";
-      if (actualState === "CLOSE") {
-        status = "CLOSE";
-      } else if (actualState === "OPEN" || hasPlan || hasActual) {
-        status = "OPEN";
+      if (isTrackedPlanning) {
+        status = (actualHasClose || planHasClose) ? "CLOSE" : "OPEN";
       }
 
       const summaryParts = [];
@@ -578,8 +581,8 @@
         planVal,
         actualVal,
         status,
-        hasPlan,
-        hasAnyValue,
+        hasPlan: isTrackedPlanning,
+        hasAnyValue: isTrackedPlanning,
         summaryText: summaryParts.join(" · ")
       };
     });
@@ -716,7 +719,7 @@
         if (!m || !m.hasAnyValue) return;
         mandPlan += 1;
         if (m.status === "CLOSE") mandClose += 1;
-        else mandOpen += 1;
+        else if (m.status === "OPEN") mandOpen += 1;
       });
     });
 
@@ -739,14 +742,14 @@
         const m = row.mandatory[item.key];
         if (!m || !m.hasAnyValue) return;
         if (m.status === "CLOSE") mClose += 1;
-        else mOpen += 1;
+        else if (m.status === "OPEN") mOpen += 1;
       });
       return { label: item.label, close: mClose, open: mOpen, total: mClose + mOpen };
     });
 
     const openUnits = data.filter(d => d.status !== 'CLOSE').map(row => {
-      const notClosedItems = Object.values(row.mandatory)
-        .filter(m => m.hasAnyValue && m.status !== "CLOSE")
+      const openMandItems = Object.values(row.mandatory)
+        .filter(m => m.hasAnyValue && m.status === "OPEN")
         .map(m => m.actualVal && m.actualVal.toUpperCase() !== "PLANNING" ? `${m.label} (${m.actualVal})` : m.label);
       return {
         tgl: row.tgl,
@@ -756,7 +759,7 @@
         section: row.section,
         ps: row.ps,
         status: row.status || 'OPEN',
-        pendingItems: notClosedItems.length ? notClosedItems.join(", ") : "-"
+        pendingItems: openMandItems.length ? openMandItems.join(", ") : "-"
       };
     });
 
@@ -1228,10 +1231,10 @@
     const mandCloseSeries = chartItems.map(item =>
       data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE").length
     );
-    const mandTotalOpenSeries = chartItems.map(item =>
-      data.filter(row => !(row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE")).length
+    const mandOpenSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "OPEN").length
     );
-    const maxMandVal = Math.max(...mandCloseSeries, ...mandTotalOpenSeries, 5);
+    const maxMandVal = Math.max(...mandCloseSeries, ...mandOpenSeries, 5);
 
     if (chartMandatoryInstance) chartMandatoryInstance.destroy();
     chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
@@ -1250,8 +1253,8 @@
             showPctOfTotal: false
           },
           {
-            label: 'TOTAL OPEN (DARI TOTAL UNIT)',
-            data: mandTotalOpenSeries,
+            label: 'OPEN PLANNING',
+            data: mandOpenSeries,
             backgroundColor: '#dc3545',
             borderColor: '#bb2d3b',
             borderWidth: 1,
@@ -1272,10 +1275,6 @@
             callbacks: {
               label: function(ctx) {
                 const val = Number(ctx.raw || 0);
-                if (ctx.datasetIndex === 1 && totalFilteredUnits > 0) {
-                  const pctOpen = Math.round((val / totalFilteredUnits) * 100);
-                  return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')} dari ${totalFilteredUnits.toLocaleString('id-ID')} unit (${pctOpen}% OPEN)`;
-                }
                 return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')}`;
               }
             }
@@ -1305,17 +1304,17 @@
       const activeItems = Object.values(r.mandatory).filter(m => m.hasAnyValue);
       const summaryBadges = activeItems.length > 0
         ? activeItems.map(m => {
-            const cls = m.status === "CLOSE" ? "badge-close" : (m.status === "OPEN" ? "badge-open" : "badge-plan");
-            return `<span class="${cls} d-inline-block mb-1 me-1" title="${m.summaryText}">${m.label}: ${m.actualVal || m.planVal || 'ADA'}</span>`;
+            const cls = m.status === "CLOSE" ? "badge-close" : "badge-open";
+            return `<span class="${cls} d-inline-block mb-1 me-1" title="${m.summaryText}">${m.label}: ${m.status}</span>`;
           }).join("")
         : '<span class="text-muted">-</span>';
 
       let selectedDetailText = "-";
       if (selectedMandKey && r.mandatory[selectedMandKey]) {
         const mSel = r.mandatory[selectedMandKey];
-        selectedDetailText = mSel.summaryText || "-";
+        selectedDetailText = mSel.hasAnyValue ? (mSel.summaryText || mSel.status) : "-";
       } else if (activeItems.length > 0) {
-        selectedDetailText = activeItems.map(m => `<strong>${m.label}</strong> (${m.summaryText})`).join("<br>");
+        selectedDetailText = activeItems.map(m => `<strong>${m.label}</strong> (${m.summaryText || m.status})`).join("<br>");
       }
 
       tbody.innerHTML += `
