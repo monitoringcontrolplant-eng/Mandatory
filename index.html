@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Monitoring - Mandatory Program</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -17,502 +17,1400 @@
     .kpi-card.open-card { border-left-color: #dc3545; }
     .kpi-card.pct-card { border-left-color: #ffc107; }
     .kpi-card.mand-card { border-left-color: #6f42c1; }
-    .badge-open { background-color: #dc3545; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; display: inline-block; }
-    .badge-close { background-color: #198754; color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; display: inline-block; }
+    .badge-open { background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+    .badge-close { background-color: #198754; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+    .badge-plan { background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
     .chart-box { position: relative; height: 270px; width: 100%; }
     .chart-box-lg { position: relative; height: 330px; width: 100%; }
-    .table-scroll-box { max-height: 500px; overflow: auto; }
 
     .date-filter-box {
-      display: inline-flex; align-items: center; background: #fff; border: 1px solid #ced4da;
-      border-radius: 6px; padding: 2px 8px; gap: 6px; height: 31px; position: relative;
+      display: inline-flex;
+      align-items: center;
+      background-color: #ffffff;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      padding: 2px 8px;
+      gap: 6px;
+      height: 31px;
     }
-    .date-mode-select { border: 0; background: transparent; font-size: 0.8rem; font-weight: 700; color: #212529; cursor: pointer; }
-    .date-text-input { border: 0; border-left: 1px solid #e9ecef; font-size: 0.8rem; font-weight: 700; width: 108px; padding-left: 8px; }
-    .date-picker-btn { border: 0; background: transparent; cursor: pointer; }
-    .hidden-date-picker { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .date-mode-select {
+      border: 0;
+      background: transparent;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #212529;
+      padding: 0 18px 0 2px;
+      width: auto;
+      cursor: pointer;
+    }
+    .date-mode-select:focus { outline: none; box-shadow: none; }
+    .date-text-input {
+      border: 0;
+      border-left: 1px solid #e9ecef;
+      border-radius: 0;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #212529;
+      width: 105px;
+      padding: 0 0 0 8px;
+      background: transparent;
+    }
+    .date-text-input:focus { outline: none; box-shadow: none; }
+    .date-picker-btn {
+      border: 0;
+      background: transparent;
+      padding: 0 2px;
+      line-height: 1;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hidden-date-picker {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
 
-    /* Weekly Menu Styles */
-    .weekly-title { text-align: center; font-size: 18px; font-weight: bold; padding: 10px; background: #e5e7eb; margin-bottom: 12px; }
-    .sections-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 1100px) { .sections-grid { grid-template-columns: 1fr; } }
-    .section-header { background: #5cf2f2; text-align: center; font-weight: bold; padding: 6px; font-size: 13px; margin-bottom: 8px; border: 1px solid #22d3ee; }
-    .cards-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .w-card { border: 1px solid #d1d5db; background: #fff; border-radius: 4px; overflow: hidden; }
-    .w-card-header { display: flex; font-size: 11px; font-weight: bold; }
-    .w-card-header .title { flex: 1; background: #fde68a; padding: 4px 6px; }
-    .w-card-header .badge-op { background: #ea580c; color: #fff; padding: 4px 8px; }
-    .w-card-body { display: flex; align-items: center; justify-content: space-between; padding: 8px; }
-    .w-stats { font-size: 11px; line-height: 1.55; flex: 1; }
-    .w-stats .row-line { display: flex; justify-content: space-between; padding-right: 8px; }
-    .donut-box { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
-    .donut-lbl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; }
-    .overall-bar { background: #b8d8a8; text-align: center; font-weight: bold; font-size: 15px; padding: 8px; margin-top: 16px; }
-    .overall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; background: #d9d9d9; padding: 14px; }
-    @media (max-width: 900px) { .overall-grid { grid-template-columns: 1fr; } }
-    .overall-card { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #e5e5e5; border-radius: 4px; }
-    .overall-card .line { display: flex; justify-content: space-between; width: 120px; font-size: 12px; }
-    @media print { .no-print { display: none !important; } body { background: #fff; } }
+    .table-scroll-box {
+      max-height: 500px;
+      overflow: auto;
+      position: relative;
+    }
+    .table-scroll-box thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background-color: #f8f9fa;
+      box-shadow: inset 0 -1px 0 #dee2e6;
+    }
   </style>
 </head>
 <body>
-  <div class="header-bar d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
-    <div>DASHBOARD MONITORING - MANDATORY PROGRAM (SITE MHU)</div>
-    <ul class="nav nav-pills mb-0">
-      <li class="nav-item">
-        <button class="nav-link active fw-bold text-dark" id="btnMenuMain" type="button" onclick="switchMenu('main')">Dashboard Utama</button>
-      </li>
-      <li class="nav-item">
-        <button class="nav-link fw-bold text-dark bg-white ms-2" id="btnMenuWeekly" type="button" onclick="switchMenu('weekly')">Dashboard Weekly (Achievement)</button>
-      </li>
-    </ul>
-  </div>
 
-  <!-- MENU 1: DASHBOARD UTAMA -->
-  <div id="menuMain" class="container-fluid py-3">
-    <div class="d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
-      <select id="filterPit" class="form-select form-select-sm w-auto fw-bold" onchange="applyMainFilters()">
-        <option value="">Semua PIT</option>
-        <option value="BLP">PIT BLP</option>
-        <option value="STK">PIT STK</option>
-        <option value="HRM">PIT HRM</option>
-      </select>
-      <select id="filterSection" class="form-select form-select-sm w-auto fw-bold" onchange="applyMainFilters()">
-        <option value="">Semua Section</option>
-        <option value="A2B">A2B</option>
-        <option value="WHEEL">WHEEL</option>
-        <option value="SUPPORT">SUPPORT</option>
-      </select>
-      <select id="filterMonth" class="form-select form-select-sm w-auto fw-bold" onchange="applyMainFilters()">
-        <option value="">Semua Bulan</option>
-      </select>
-      <div class="date-filter-box">
-        <select id="filterDateMode" class="date-mode-select" onchange="applyMainFilters()">
-          <option value="exact">Hanya Tgl (=)</option>
-          <option value="cutoff">Cut-Off (&lt;=)</option>
-        </select>
-        <input id="filterDateInput" class="date-text-input" placeholder="14-Dec-2026" oninput="applyMainFilters()" onchange="applyMainFilters()" />
-        <button type="button" class="date-picker-btn" onclick="openDatePicker()">📅</button>
-        <input type="date" id="filterDatePicker" class="hidden-date-picker" tabindex="-1" onchange="syncDateFromPicker()" />
-      </div>
-      <select id="filterMandKey" class="form-select form-select-sm w-auto fw-bold" onchange="applyMainFilters()">
-        <option value="">Semua Mandatory</option>
-      </select>
-      <button class="btn btn-secondary btn-sm fw-bold" onclick="resetMainFilters()">Reset</button>
-      <button class="btn btn-success btn-sm fw-bold" onclick="copyWa()">Salin WA</button>
-      <button class="btn btn-primary btn-sm fw-bold" onclick="downloadPdf()">Download PDF</button>
-    </div>
-
-    <div class="row g-3 mb-3">
-      <div class="col-6 col-md"><div class="card kpi-card p-3"><small class="text-muted fw-bold">TOTAL UNIT</small><h3 id="kpiTotal" class="mb-0">0</h3></div></div>
-      <div class="col-6 col-md"><div class="card kpi-card close-card p-3"><small class="text-muted fw-bold">CLOSE</small><h3 id="kpiClose" class="mb-0 text-success">0</h3></div></div>
-      <div class="col-6 col-md"><div class="card kpi-card open-card p-3"><small class="text-muted fw-bold">OPEN</small><h3 id="kpiOpen" class="mb-0 text-danger">0</h3></div></div>
-      <div class="col-6 col-md"><div class="card kpi-card pct-card p-3"><small class="text-muted fw-bold">ACHIEVEMENT</small><h3 id="kpiPct" class="mb-0">0%</h3></div></div>
-      <div class="col-12 col-md"><div class="card kpi-card mand-card p-3"><small id="kpiMandTitle" class="text-muted fw-bold">MANDATORY PLAN</small><h3 id="kpiMandVal" class="mb-0">0 / 0 (0%)</h3></div></div>
-    </div>
-
-    <div class="row g-3 mb-3">
-      <div class="col-md-4"><div class="card p-3"><h6 class="fw-bold">Status PS vs PSCS</h6><div class="chart-box"><canvas id="chartStatus"></canvas></div></div></div>
-      <div class="col-md-4"><div class="card p-3"><h6 class="fw-bold">Section (CLOSE vs OPEN)</h6><div class="chart-box"><canvas id="chartSection"></canvas></div></div></div>
-      <div class="col-md-4"><div class="card p-3"><h6 class="fw-bold">Distribusi PIT</h6><div class="chart-box"><canvas id="chartPit"></canvas></div></div></div>
-    </div>
-
-    <div class="card p-3 mb-3">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-bold mb-0">Pencapaian Item Mandatory</h6>
-        <small id="mandChartTotalNote" class="text-muted fw-bold"></small>
-      </div>
-      <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
-    </div>
-
-    <div class="card p-3">
-      <h6 class="fw-bold mb-2">Rekap Data (<span id="mainRowCount">0</span> baris)</h6>
-      <div class="table-scroll-box">
-        <table class="table table-bordered table-striped table-sm mb-0">
-          <thead class="table-dark">
-            <tr>
-              <th>TGL</th><th>UNIT</th><th>PIT</th><th>MODEL</th><th>SECTION</th><th>PS</th>
-              <th>STATUS</th><th>PSCS</th><th>ACTION</th><th>MANDATORY</th><th>DETAIL</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-        </table>
-      </div>
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+  <div id="copyToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body fw-bold" id="copyToastMsg">Report WA berhasil disalin!</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
     </div>
   </div>
+</div>
 
-  <!-- MENU 2: DASHBOARD WEEKLY (ACHIEVEMENT TERPISAH) -->
-  <div id="menuWeekly" class="container-fluid py-3 d-none">
-    <div class="card p-3">
-      <div id="weeklyTitle" class="weekly-title">DASHBOARD MAINTENANCE PROGRAM SITE MHU - SEMUA PIT</div>
-      <div class="d-flex flex-wrap gap-3 align-items-end bg-light p-3 border rounded mb-3 no-print">
-        <div>
-          <label class="form-label small fw-bold mb-1">Pilih PIT</label>
-          <select id="weeklyPit" class="form-select form-select-sm fw-bold" onchange="renderWeekly()">
-            <option value="ALL">Semua PIT</option>
-            <option value="BLP">PIT BLP</option>
-            <option value="STK">PIT STK</option>
-            <option value="HRM">PIT HRM</option>
-          </select>
+<div class="header-bar shadow-sm mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <div>
+    <h5 class="m-0 fw-bold">DASHBOARD MONITORING - MANDATORY PROGRAM</h5>
+    <small class="text-dark" id="lastUpdateText">Memuat sinkronisasi data...</small>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <select id="filterPit" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua PIT</option>
+      <option value="BLP">PIT BLP</option>
+      <option value="STK">PIT STK</option>
+      <option value="HRM">PIT HRM</option>
+    </select>
+    <select id="filterSection" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Section</option>
+      <option value="A2B">A2B</option>
+      <option value="WHEEL">WHEEL</option>
+      <option value="SUPPORT">SUPPORT</option>
+    </select>
+    <select id="filterStatus" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Status PS</option>
+      <option value="OPEN">OPEN</option>
+      <option value="CLOSE">CLOSE</option>
+    </select>
+    <select id="filterYear" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Tahun</option>
+    </select>
+    <select id="filterMonth" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Bulan</option>
+    </select>
+
+    <div class="d-flex align-items-center bg-white rounded px-2 py-1 border gap-1">
+      <select id="filterDateMode" class="form-select form-select-sm border-0 p-0 fw-bold text-dark" style="width: auto;" onchange="applyFilters()">
+    <div class="date-filter-box">
+      <select id="filterDateMode" class="form-select date-mode-select" onchange="applyFilters()">
+        <option value="exact">Hanya Tgl (=)</option>
+        <option value="cutoff">Cut-Off s.d. (<=)</option>
+        <option value="cutoff">Cut-Off (<=)</option>
+      </select>
+      <input
+        type="text"
+        id="filterDateInput"
+        class="form-control form-control-sm border-0 p-0 fw-bold"
+        style="width: 118px;"
+        class="date-text-input"
+        placeholder="14-Dec-2026"
+        title="Ketik tanggal: 14-Dec-2026, 14/12/2026, atau 2026-12-14"
+        oninput="applyFilters()"
+        onchange="applyFilters()"
+      >
+      <button type="button" class="date-picker-btn" title="Pilih dari kalender" onclick="openDatePicker()">📅</button>
+      <input
+        type="date"
+        id="filterDatePicker"
+        class="form-control form-control-sm border-0 p-0"
+        style="width: 24px;"
+        title="Pilih dari kalender"
+        class="hidden-date-picker"
+        tabindex="-1"
+        onchange="syncDateFromPicker()"
+      >
+    </div>
+
+    <select id="filterMandatory" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="applyFilters()">
+      <option value="">Semua Item Mandatory Aktif</option>
+      <option value="FLUSHING FUEL">FLUSHING FUEL</option>
+      <option value="PPE">PPE</option>
+      <option value="PPM E/G">PPM E/G</option>
+      <option value="PPM T/M">PPM T/M</option>
+      <option value="PPU">PPU</option>
+      <option value="PPA">PPA</option>
+      <option value="PPH">PPH</option>
+      <option value="CLEANING AIR CLEANER">CLEANING AIR CLEANER</option>
+      <option value="PH COOLANT">PH COOLANT</option>
+      <option value="PENGECEKAN BATTERY">PENGECEKAN BATTERY</option>
+    </select>
+    <button class="btn btn-outline-dark btn-sm fw-bold" onclick="resetFilters()" title="Reset semua filter">Reset</button>
+    <button class="btn btn-dark btn-sm fw-bold" onclick="loadData()">Refresh Data</button>
+    <button class="btn btn-success btn-sm fw-bold" onclick="copyWaReport()" title="Salin teks report ke WhatsApp sesuai filter aktif">Salin WA</button>
+    <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="downloadPdfReport()" title="Download file PDF report sesuai filter aktif">Download PDF</button>
+  </div>
+</div>
+
+<div class="container-fluid px-4">
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">TOTAL PLAN UNIT (PS)</div>
+          <h3 class="fw-bold mb-0 mt-1" id="kpiTotal">0</h3>
         </div>
-        <div>
-          <label class="form-label small fw-bold mb-1">Tanggal Mulai</label>
-          <input type="date" id="weeklyStart" class="form-control form-control-sm" onchange="renderWeekly()" />
-        </div>
-        <div>
-          <label class="form-label small fw-bold mb-1">Tanggal Akhir (Cut-Off)</label>
-          <input type="date" id="weeklyEnd" class="form-control form-control-sm" onchange="renderWeekly()" />
-        </div>
-        <button class="btn btn-secondary btn-sm fw-bold" onclick="resetWeeklyFilters()">Reset Weekly</button>
       </div>
-
-      <div id="weeklySectionsGrid" class="sections-grid"></div>
-      <div id="weeklyOverallTitle" class="overall-bar">OVERALL ACHIEVEMENT MAINTENANCE PROGRAM - SEMUA PIT</div>
-      <div id="weeklyOverallGrid" class="overall-grid"></div>
-
-      <div class="mt-4">
-        <div class="p-2 fw-bold rounded-start" style="background:#fee2e2;color:#991b1b;border-left:4px solid #dc2626;">
-          DAFTAR UNIT BELUM MENJALANKAN MANDATORY (OPEN) — <span id="weeklyOpenCount">0</span> Unit
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card close-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">STATUS PS CLOSE</div>
+          <h3 class="fw-bold text-success mb-0 mt-1" id="kpiClose">0</h3>
         </div>
-        <div class="table-scroll-box border">
-          <table class="table table-bordered table-sm mb-0">
-            <thead class="table-dark">
-              <tr><th>TGL</th><th>UNIT</th><th>PIT</th><th>SECTION</th><th>MODEL</th><th>PS</th><th>ITEM BELUM CLOSE</th></tr>
-            </thead>
-            <tbody id="weeklyOpenBody"></tbody>
-          </table>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card open-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">STATUS PS OPEN</div>
+          <h3 class="fw-bold text-danger mb-0 mt-1" id="kpiOpen">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card pct-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">ACHIEVEMENT PS (%)</div>
+          <h3 class="fw-bold text-primary mb-0 mt-1" id="kpiPct">0%</h3>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    // Isi CSV_URL publish Google Sheets (Tab INPUT) bila ingin live fetch
-    const CSV_URL = "";
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card mand-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold" id="kpiMandTitle">MANDATORY PLAN (ITEM AKTIF)</div>
+          <h3 class="fw-bold mb-0 mt-1" style="color: #6f42c1;" id="kpiMandPlan">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card close-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">MANDATORY CLOSE / DONE</div>
+          <h3 class="fw-bold text-success mb-0 mt-1" id="kpiMandClose">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card open-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">MANDATORY OPEN / PLANNING</div>
+          <h3 class="fw-bold text-danger mb-0 mt-1" id="kpiMandOpen">0</h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card kpi-card pct-card shadow-sm h-100">
+        <div class="card-body">
+          <div class="text-muted small fw-bold">ACHIEVEMENT MANDATORY (%)</div>
+          <h3 class="fw-bold text-primary mb-0 mt-1" id="kpiMandPct">0%</h3>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    const MANDATORY_CONFIG = [
-      { key: "PH COOLANT", label: "check pH coolant" },
-      { key: "FLUSHING FUEL", label: "flushing fuel" },
-      { key: "PPE", label: "PPE" },
-      { key: "PENGECEKAN BATTERY", label: "check battery" },
-      { key: "PPH", label: "PPH" },
-      { key: "ADJUST VALVE", label: "adjust valve" },
-      { key: "PPA", label: "PPA" },
-      { key: "PPM E/G", label: "PPM E/G" },
-      { key: "PPU", label: "P2U / PPU" },
-      { key: "PPM T/M", label: "PPM T/M" }
-    ];
-    const SECTIONS = ["A2B", "WHEEL", "SUPPORT"];
-    const MONTH_NAMES_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold small">Perbandingan Status PS vs PSCS</div>
+        <div class="card-body">
+          <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold small">Jumlah Plan per Section (A2B / WHEEL / SUPPORT)</div>
+        <div class="card-body">
+          <div class="chart-box"><canvas id="chartSection"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white fw-bold small">Total PS per PIT</div>
+        <div class="card-body">
+          <div class="chart-box"><canvas id="chartPit"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    const SAMPLE_ROWS = [
-      { tgl: "2026-12-17", unit: "X9561", pit: "STK", model: "XE1250", section: "A2B", ps: "PS3", status: "OPEN", pscs: "OPEN", action: "Follow up fuel", mandatory: { "FLUSHING FUEL": { status: "OPEN", summaryText: "PLANNING" }, "PPE": { status: "CLOSE", summaryText: "CLOSE" }, "PPH": { status: "CLOSE", summaryText: "CLOSE" }, "PPA": { status: "CLOSE", summaryText: "CLOSE" }, "PH COOLANT": { status: "CLOSE", summaryText: "CLOSE" }, "PENGECEKAN BATTERY": { status: "CLOSE", summaryText: "CLOSE" }, "PPU": { status: "CLOSE", summaryText: "CLOSE" } } },
-      { tgl: "2026-12-18", unit: "DT7510", pit: "BLP", model: "DFH3310A12", section: "WHEEL", ps: "PS1", status: "OPEN", pscs: "CLOSE", action: "Cek PPE & PPH", mandatory: { "FLUSHING FUEL": { status: "CLOSE", summaryText: "CLOSE" }, "PPE": { status: "OPEN", summaryText: "PLANNING" }, "PPH": { status: "OPEN", summaryText: "PLANNING" }, "PPA": { status: "CLOSE", summaryText: "CLOSE" }, "PH COOLANT": { status: "CLOSE", summaryText: "CLOSE" } } },
-      { tgl: "2026-12-19", unit: "HT81546", pit: "STK", model: "RTH 100", section: "WHEEL", ps: "PS1", status: "CLOSE", pscs: "CLOSE", action: "Done", mandatory: { "FLUSHING FUEL": { status: "CLOSE", summaryText: "CLOSE" }, "PPE": { status: "CLOSE", summaryText: "CLOSE" }, "PPH": { status: "CLOSE", summaryText: "CLOSE" }, "PPA": { status: "CLOSE", summaryText: "CLOSE" }, "PH COOLANT": { status: "CLOSE", summaryText: "CLOSE" } } },
-      { tgl: "2026-12-18", unit: "CP011", pit: "HRM", model: "XS203", section: "SUPPORT", ps: "PS1", status: "OPEN", pscs: "OPEN", action: "Pending", mandatory: { "FLUSHING FUEL": { status: "OPEN", summaryText: "PLANNING" }, "PPE": { status: "OPEN", summaryText: "PLANNING" }, "PPH": { status: "OPEN", summaryText: "PLANNING" }, "PH COOLANT": { status: "OPEN", summaryText: "PLANNING" } } }
-    ];
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold small d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>Monitoring Pencapaian per Item Mandatory Aktif (CLOSE / DONE vs OPEN PLANNING)</span>
+          <small class="text-muted fw-normal" id="mandChartTotalNote">Total Unit Terfilter: 0</small>
+        </div>
+        <div class="card-body">
+          <div class="chart-box-lg"><canvas id="chartMandatory"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    let ALL_DATA = SAMPLE_ROWS.slice();
-    let activeMenu = "main";
-    let charts = {};
-    let weeklyCharts = [];
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>Detail Monitoring Data & Mandatory Aktif (Menampilkan 150 Data Terbaru Sesuai Filter)</span>
+      <input type="text" id="searchInput" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Cari Unit / Model / Action / Mandatory..." onkeyup="applyFilters()">
+    </div>
+    <div class="card-body p-0 table-responsive table-scroll-box">
+      <table class="table table-bordered table-hover table-sm small align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="ps-3">TGL</th>
+            <th>UNIT</th>
+            <th>PIT</th>
+            <th>MODEL</th>
+            <th>SECTION</th>
+            <th>PS TIPE</th>
+            <th>STATUS PS</th>
+            <th>STATUS PSCS</th>
+            <th>RECOMMENDED ACTION</th>
+            <th>RINGKASAN MANDATORY</th>
+            <th class="pe-3">DETAIL MANDATORY TERPILIH</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="11" class="text-center py-4">Memuat data dari Spreadsheet...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 
-    function parseDateValue(val) {
-      if (!val) return null;
-      const s = String(val).trim();
-      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (iso) return new Date(Date.UTC(+iso[1], +iso[2] - 1, +iso[3]));
-      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-      if (dmy) return new Date(Date.UTC(+dmy[3], +dmy[2] - 1, +dmy[1]));
-      const dt = new Date(s);
-      return isNaN(dt.getTime()) ? null : new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
-    }
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-Wytn41jpYe9_qWuA0upcC_pd2xQKPW1-DNHlViTqjOfJst6BKVJ3CI4yY8Ca6wN2e8Bm4SDLG5Ok/pub?gid=0&single=true&output=csv";
 
-    function openDatePicker() {
-      const picker = document.getElementById("filterDatePicker");
-      const parsed = parseDateValue(document.getElementById("filterDateInput").value);
-      if (parsed) picker.value = parsed.toISOString().slice(0, 10);
-      picker.showPicker ? picker.showPicker() : picker.click();
-    }
+  const barDataLabelsPlugin = {
+    id: 'barDataLabelsPlugin',
+    afterDatasetsDraw(chart) {
+      if (chart.config.type !== 'bar') return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 10px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
 
-    function syncDateFromPicker() {
-      const v = document.getElementById("filterDatePicker").value;
-      if (!v) return;
-      document.getElementById("filterDateInput").value = v;
-      applyMainFilters();
-    }
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        const totalBase = Number(dataset.totalRef || 0);
+        const showPct = Boolean(dataset.showPctOfTotal && totalBase > 0);
 
-    function switchMenu(menu) {
-      activeMenu = menu;
-      document.getElementById("menuMain").classList.toggle("d-none", menu !== "main");
-      document.getElementById("menuWeekly").classList.toggle("d-none", menu !== "weekly");
-      document.getElementById("btnMenuMain").classList.toggle("active", menu === "main");
-      document.getElementById("btnMenuWeekly").classList.toggle("active", menu === "weekly");
-      if (menu === "weekly") renderWeekly();
-      else applyMainFilters();
-    }
-
-    function initSelectors() {
-      const mandSel = document.getElementById("filterMandKey");
-      MANDATORY_CONFIG.forEach(m => {
-        const opt = document.createElement("option");
-        opt.value = m.key; opt.textContent = m.label;
-        mandSel.appendChild(opt);
+        meta.data.forEach((barElement, index) => {
+          const val = Number(dataset.data[index] || 0);
+          if (val <= 0) return;
+          ctx.fillStyle = '#212529';
+          const labelText = showPct
+            ? `${val.toLocaleString('id-ID')} (${Math.round((val / totalBase) * 100)}%)`
+            : val.toLocaleString('id-ID');
+          ctx.fillText(labelText, barElement.x, barElement.y - 3);
+        });
       });
-      const months = [...new Set(ALL_DATA.map(d => d.tgl.slice(0, 7)))].sort();
-      const monthSel = document.getElementById("filterMonth");
-      months.forEach(ym => {
-        const [y, m] = ym.split("-");
-        const opt = document.createElement("option");
-        opt.value = ym; opt.textContent = `${MONTH_NAMES_ID[+m - 1]} ${y}`;
-        monthSel.appendChild(opt);
+
+      ctx.restore();
+    }
+  };
+
+  const doughnutDataLabelsPlugin = {
+    id: 'doughnutDataLabelsPlugin',
+    afterDatasetsDraw(chart) {
+      if (chart.config.type !== 'doughnut') return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = 'bold 11px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach((arcElement, index) => {
+          const val = Number(dataset.data[index] || 0);
+          if (val <= 0) return;
+          const pos = arcElement.tooltipPosition();
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+          ctx.shadowBlur = 3;
+          ctx.fillText(val.toLocaleString('id-ID'), pos.x, pos.y);
+          ctx.shadowBlur = 0;
+        });
       });
+
+      ctx.restore();
+    }
+  };
+
+  const MANDATORY_CONFIG = [
+    { key: "FLUSHING FUEL", label: "FLUSHING FUEL", subCols: ["PLAN", "ACTUAL"], startIdx: 12 },
+    { key: "PPE", label: "PPE", subCols: ["PLAN", "ACTUAL"], startIdx: 14 },
+    { key: "PPM E/G", label: "PPM E/G", subCols: ["PLAN", "ACT"], startIdx: 16 },
+    { key: "PPM T/M", label: "PPM T/M", subCols: ["PLAN", "ACT"], startIdx: 18 },
+    { key: "PPU", label: "PPU", subCols: ["PLAN", "ACTUA"], startIdx: 20 },
+    { key: "PPA", label: "PPA", subCols: ["PLAN", "ACTUA"], startIdx: 22 },
+    { key: "PPH", label: "PPH", subCols: ["PLAN", "ACTUA"], startIdx: 24 },
+    { key: "CLEANING AIR CLEANER", label: "CLEANING AIR CLEANER", subCols: ["PLAN", "ACTUAL"], startIdx: 30 },
+    { key: "PH COOLANT", label: "PH COOLANT", subCols: ["PLAN", "ACTUAL"], startIdx: 34 },
+    { key: "PENGECEKAN BATTERY", label: "PENGECEKAN BATTERY", subCols: ["PLAN", "ACTU"], startIdx: 38 }
+  ];
+
+  const CLOSE_TOKENS = ["CLOSE", "CLOSED", "DONE", "OK", "COMPLETE", "COMPLETED", "SELESAI"];
+  const OPEN_TOKENS = ["OPEN", "PLANNING", "PLAN", "UNCOMPLETE", "PENDING", "BELUM"];
+
+  const MONTH_NAMES_ID = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+  const MONTH_SHORT_MAP = {
+    jan: 0, januari: 0,
+    feb: 1, februari: 1,
+    mar: 2, maret: 2,
+    apr: 3, april: 3,
+    may: 4, mei: 4,
+    jun: 5, juni: 5,
+    jul: 6, juli: 6,
+    aug: 7, agu: 7, agustus: 7,
+    sep: 8, sept: 8, september: 8,
+    oct: 9, okt: 9, oktober: 9,
+    nov: 10, november: 10,
+    dec: 11, des: 11, desember: 11
+  };
+  const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  let allData = [];
+  let currentFilteredData = [];
+  let chartStatusInstance = null;
+  let chartSectionInstance = null;
+  let chartPitInstance = null;
+  let chartMandatoryInstance = null;
+
+  window.onload = loadData;
+
+  function toUtcDate(year, monthIdx, day) {
+    if (
+      Number.isNaN(year) || Number.isNaN(monthIdx) || Number.isNaN(day) ||
+      monthIdx < 0 || monthIdx > 11 || day < 1 || day > 31
+    ) {
+      return null;
+    }
+    const d = new Date(Date.UTC(year, monthIdx, day));
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== monthIdx || d.getUTCDate() !== day) {
+      return null;
+    }
+    return d;
+  }
+
+  function parseDateValue(rawDate) {
+    const str = (rawDate || '').trim();
+    if (!str) return null;
+
+    const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (isoMatch) {
+      return toUtcDate(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
     }
 
-    function getMainFiltered() {
-      const pit = document.getElementById("filterPit").value;
-      const sec = document.getElementById("filterSection").value;
-      const month = document.getElementById("filterMonth").value;
-      const mode = document.getElementById("filterDateMode").value;
-      const dateParsed = parseDateValue(document.getElementById("filterDateInput").value);
-      const mandKey = document.getElementById("filterMandKey").value;
+    const namedMatch = str.match(/^(\d{1,2})[-/\s]([A-Za-z]+)[-/\s](\d{4})$/);
+    if (namedMatch) {
+      const day = parseInt(namedMatch[1], 10);
+      const monKey = namedMatch[2].toLowerCase();
+      const year = parseInt(namedMatch[3], 10);
+      const monthIdx = MONTH_SHORT_MAP[monKey];
+      if (monthIdx !== undefined) {
+        return toUtcDate(year, monthIdx, day);
+      }
+    }
 
-      return ALL_DATA.filter(r => {
-        if (pit && r.pit !== pit) return false;
-        if (sec && r.section !== sec) return false;
-        if (month && !r.tgl.startsWith(month)) return false;
-        if (dateParsed) {
-          const rDate = parseDateValue(r.tgl);
-          if (!rDate) return false;
-          if (mode === "exact" && rDate.getTime() !== dateParsed.getTime()) return false;
-          if (mode === "cutoff" && rDate.getTime() > dateParsed.getTime()) return false;
+    const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+    if (dmyMatch) {
+      const day = parseInt(dmyMatch[1], 10);
+      const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+      const year = parseInt(dmyMatch[3], 10);
+      return toUtcDate(year, monthIdx, day);
+    }
+
+    const fallback = new Date(str);
+    if (isNaN(fallback.getTime())) return null;
+    return toUtcDate(fallback.getFullYear(), fallback.getMonth(), fallback.getDate());
+  }
+
+  function formatDisplayDate(dateObj) {
+    if (!dateObj) return "";
+    const d = dateObj.getUTCDate();
+    const m = MONTH_SHORT_EN[dateObj.getUTCMonth()];
+    const y = dateObj.getUTCFullYear();
+    return `${d}-${m}-${y}`;
+  }
+
+  function openDatePicker() {
+    const picker = document.getElementById("filterDatePicker");
+    const currentInput = document.getElementById("filterDateInput").value.trim();
+    const parsed = parseDateValue(currentInput);
+    if (parsed) {
+      const y = parsed.getUTCFullYear();
+      const m = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(parsed.getUTCDate()).padStart(2, "0");
+      picker.value = `${y}-${m}-${d}`;
+    }
+    if (typeof picker.showPicker === "function") {
+      picker.showPicker();
+    } else {
+      picker.focus();
+      picker.click();
+    }
+  }
+
+  function syncDateFromPicker() {
+    const pickerVal = document.getElementById("filterDatePicker").value;
+    if (!pickerVal) return;
+    const parsed = parseDateValue(pickerVal);
+    if (parsed) {
+      document.getElementById("filterDateInput").value = formatDisplayDate(parsed);
+    }
+    applyFilters();
+  }
+
+  function formatYearKey(dateObj) {
+    if (!dateObj) return "";
+    return String(dateObj.getUTCFullYear());
+  }
+
+  function formatMonthKey(dateObj) {
+    if (!dateObj) return "";
+    return String(dateObj.getUTCMonth() + 1).padStart(2, "0");
+  }
+
+  function formatMonthLabel(monthCode) {
+    const idx = parseInt(monthCode, 10) - 1;
+    return MONTH_NAMES_ID[idx] || monthCode;
+  }
+
+  function populatePeriodFilters(data) {
+    const yearSelect = document.getElementById("filterYear");
+    const monthSelect = document.getElementById("filterMonth");
+    const prevYear = yearSelect.value;
+    const prevMonth = monthSelect.value;
+
+    const uniqueYears = Array.from(new Set(data.map(d => d.yearKey).filter(Boolean))).sort().reverse();
+    const uniqueMonths = Array.from(new Set(data.map(d => d.monthKey).filter(Boolean))).sort();
+
+    yearSelect.innerHTML = '<option value="">Semua Tahun</option>';
+    uniqueYears.forEach(yr => {
+      const opt = document.createElement("option");
+      opt.value = yr;
+      opt.textContent = `Tahun ${yr}`;
+      yearSelect.appendChild(opt);
+    });
+
+    monthSelect.innerHTML = '<option value="">Semua Bulan</option>';
+    uniqueMonths.forEach(mk => {
+      const opt = document.createElement("option");
+      opt.value = mk;
+      opt.textContent = formatMonthLabel(mk);
+      monthSelect.appendChild(opt);
+    });
+
+    if (prevYear && uniqueYears.includes(prevYear)) yearSelect.value = prevYear;
+    if (prevMonth && uniqueMonths.includes(prevMonth)) monthSelect.value = prevMonth;
+  }
+
+  function resetFilters() {
+    document.getElementById("filterPit").value = "";
+    document.getElementById("filterSection").value = "";
+    document.getElementById("filterStatus").value = "";
+    document.getElementById("filterYear").value = "";
+    document.getElementById("filterMonth").value = "";
+    document.getElementById("filterDateMode").value = "exact";
+    document.getElementById("filterDateInput").value = "";
+    document.getElementById("filterDatePicker").value = "";
+    document.getElementById("filterMandatory").value = "";
+    document.getElementById("searchInput").value = "";
+    applyFilters();
+  }
+
+  function hasPlanningToken(val) {
+    const v = (val || '').trim().toUpperCase();
+    return Boolean(v) && v.includes("PLANNING");
+  }
+
+  function hasCloseToken(val) {
+    const v = (val || '').trim().toUpperCase();
+    if (!v) return false;
+    return CLOSE_TOKENS.some(t => v === t || v.includes("CLOSE") || v.includes("DONE") || v.includes("SELESAI"));
+  }
+
+  function buildColumnIndexMap(rows, headerIndex) {
+    const map = {};
+    const groupRow = headerIndex > 0 ? rows[headerIndex - 1] : [];
+    const subRow = rows[headerIndex] || [];
+
+    MANDATORY_CONFIG.forEach(item => {
+      let foundStart = -1;
+      for (let c = 0; c < groupRow.length; c++) {
+        const gText = (groupRow[c] || '').trim().toUpperCase();
+        if (gText === item.key) {
+          foundStart = c;
+          break;
         }
-        if (mandKey && !r.mandatory[mandKey]) return false;
-        return true;
-      });
-    }
+      }
 
-    function applyMainFilters() {
-      const rows = getMainFiltered();
-      const mandKey = document.getElementById("filterMandKey").value;
-      let closeU = 0, openU = 0, mPlan = 0, mClose = 0;
-
-      rows.forEach(r => {
-        if (r.status === "CLOSE") closeU++; else openU++;
-        const entries = mandKey ? (r.mandatory[mandKey] ? [[mandKey, r.mandatory[mandKey]]] : []) : Object.entries(r.mandatory || {});
-        entries.forEach(([, v]) => { mPlan++; if (v.status === "CLOSE") mClose++; });
+      const start = foundStart !== -1 ? foundStart : item.startIdx;
+      const fields = {};
+      item.subCols.forEach((subName, offset) => {
+        const idx = start + offset;
+        const actualHeader = (subRow[idx] || subName).trim();
+        fields[subName] = { index: idx, header: actualHeader };
       });
 
-      const pct = rows.length ? Math.round((closeU / rows.length) * 100) : 0;
-      const mPct = mPlan ? Math.round((mClose / mPlan) * 100) : 0;
-      document.getElementById("kpiTotal").textContent = rows.length;
-      document.getElementById("kpiClose").textContent = closeU;
-      document.getElementById("kpiOpen").textContent = openU;
-      document.getElementById("kpiPct").textContent = pct + "%";
-      document.getElementById("kpiMandTitle").textContent = mandKey ? `MANDATORY (${mandKey})` : "MANDATORY PLAN";
-      document.getElementById("kpiMandVal").textContent = `${mClose} / ${mPlan} (${mPct}%)`;
+      map[item.key] = fields;
+    });
 
-      renderMainCharts(rows, mandKey);
-      renderMainTable(rows, mandKey);
+    return map;
+  }
+
+  function extractMandatoryData(row, colMap) {
+    const result = {};
+
+    MANDATORY_CONFIG.forEach(item => {
+      const fields = colMap[item.key] || {};
+      let planVal = "";
+      let actualVal = "";
+
+      item.subCols.forEach(subName => {
+        const meta = fields[subName];
+        const rawVal = meta ? (row[meta.index] || '').trim() : '';
+
+        if (subName === "PLAN") {
+          planVal = rawVal;
+        } else if (["ACTUAL", "ACT", "ACTUA", "ACTU"].includes(subName)) {
+          actualVal = rawVal;
+        }
+      });
+
+      const planHasPlanning = hasPlanningToken(planVal);
+      const actualHasPlanning = hasPlanningToken(actualVal);
+      const planHasClose = hasCloseToken(planVal);
+      const actualHasClose = hasCloseToken(actualVal);
+
+      // Aturan:
+      // - Harus ada tulisan PLANNING (di plan atau actual) agar item mandatory ini terhitung
+      // - Jika di samping tulisan PLANNING sudah CLOSE (actual CLOSE atau teks mengandung CLOSE), maka CLOSE
+      // - Jika ada tulisan PLANNING dan belum CLOSE, maka OPEN
+      // - Jika tidak ada tulisan PLANNING, maka tidak terhitung (NONE)
+      const isTrackedPlanning = planHasPlanning || actualHasPlanning;
+      let status = "NONE";
+      if (isTrackedPlanning) {
+        status = (actualHasClose || planHasClose) ? "CLOSE" : "OPEN";
+      }
+
+      const summaryParts = [];
+      if (planVal) summaryParts.push(`Plan: ${planVal}`);
+      if (actualVal) summaryParts.push(`Act: ${actualVal}`);
+
+      result[item.key] = {
+        label: item.label,
+        planVal,
+        actualVal,
+        status,
+        hasPlan: isTrackedPlanning,
+        hasAnyValue: isTrackedPlanning,
+        summaryText: summaryParts.join(" · ")
+      };
+    });
+
+    return result;
+  }
+
+  function loadData() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '<tr><td colspan="11" class="text-center py-4">Menarik data terbaru dari tab INPUT...</td></tr>';
+
+    const freshUrl = CSV_URL + "&t=" + new Date().getTime();
+
+    Papa.parse(freshUrl, {
+      download: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        const rows = results.data;
+        let headerIndex = rows.findIndex(r => r.some(cell => (cell || '').trim() === "TGL") && r.some(cell => (cell || '').trim() === "UNIT"));
+        if (headerIndex === -1) headerIndex = 3;
+
+        const colMap = buildColumnIndexMap(rows, headerIndex);
+
+        allData = rows.slice(headerIndex + 1)
+          .filter(r => r[1] && r[2])
+          .map(r => {
+            const tglStr = (r[1] || '').trim();
+            const parsedDate = parseDateValue(tglStr);
+            return {
+              tgl: tglStr,
+              tglLower: tglStr.toLowerCase(),
+              parsedDate,
+              dateTs: parsedDate ? parsedDate.getTime() : null,
+              yearKey: formatYearKey(parsedDate),
+              monthKey: formatMonthKey(parsedDate),
+              unit: (r[2] || '').trim(),
+              pit: (r[3] || '').trim().toUpperCase(),
+              model: (r[4] || '').trim(),
+              section: (r[5] || '').trim().toUpperCase(),
+              ps: (r[7] || '').trim().toUpperCase(),
+              status: (r[8] || '').trim().toUpperCase(),
+              pscs: (r[9] || '').trim().toUpperCase(),
+              action: (r[11] || '-').trim(),
+              mandatory: extractMandatoryData(r, colMap)
+            };
+          })
+          .reverse();
+
+        populatePeriodFilters(allData);
+
+        document.getElementById('lastUpdateText').innerText =
+          "Terhubung ke Tab INPUT | Total baris terbaca: " + allData.length + " | Update terakhir: " + new Date().toLocaleTimeString('id-ID');
+
+        applyFilters();
+      },
+      error: function() {
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-4">Gagal membaca CSV. Pastikan spreadsheet masih berstatus Publish to the web.</td></tr>';
+      }
+    });
+  }
+
+  function applyFilters() {
+    const pitVal = document.getElementById('filterPit').value;
+    const secVal = document.getElementById('filterSection').value;
+    const statVal = document.getElementById('filterStatus').value;
+    const yearVal = document.getElementById('filterYear').value;
+    const monthVal = document.getElementById('filterMonth').value;
+    const dateMode = document.getElementById('filterDateMode').value;
+    const rawDateInput = document.getElementById('filterDateInput').value.trim();
+    const mandVal = document.getElementById('filterMandatory').value;
+    const keyword = document.getElementById('searchInput').value.toLowerCase();
+
+    const parsedTargetDate = rawDateInput ? parseDateValue(rawDateInput) : null;
+    const targetTs = parsedTargetDate ? parsedTargetDate.getTime() : null;
+
+    currentFilteredData = allData.filter(d => {
+      const matchPit = !pitVal || d.pit === pitVal;
+      const matchSec = !secVal || d.section === secVal;
+      const matchStat = !statVal || d.status === statVal;
+      const matchYear = !yearVal || d.yearKey === yearVal;
+      const matchMonth = !monthVal || d.monthKey === monthVal;
+
+      let matchDate = true;
+      if (rawDateInput) {
+        if (targetTs !== null && d.dateTs !== null) {
+          matchDate = dateMode === "cutoff"
+            ? d.dateTs <= targetTs
+            : d.dateTs === targetTs;
+        } else {
+          matchDate = d.tglLower.includes(rawDateInput.toLowerCase());
+        }
+      }
+
+      const mandEntries = Object.values(d.mandatory);
+      const matchMand = !mandVal || (d.mandatory[mandVal] && d.mandatory[mandVal].hasAnyValue);
+
+      const mandText = mandEntries
+        .filter(m => m.hasAnyValue)
+        .map(m => `${m.label} ${m.summaryText}`)
+        .join(" ")
+        .toLowerCase();
+
+      const matchKey = !keyword ||
+        d.unit.toLowerCase().includes(keyword) ||
+        d.model.toLowerCase().includes(keyword) ||
+        d.action.toLowerCase().includes(keyword) ||
+        mandText.includes(keyword);
+
+      return matchPit && matchSec && matchStat && matchYear && matchMonth && matchDate && matchMand && matchKey;
+    });
+
+    updateKPI(currentFilteredData, mandVal);
+    updateCharts(currentFilteredData, mandVal);
+    renderTable(currentFilteredData.slice(0, 150), mandVal);
+  }
+
+  function computeSummaryStats(data, selectedMandKey) {
+    const total = data.length;
+    const closeCount = data.filter(d => d.status === 'CLOSE').length;
+    const openCount = data.filter(d => d.status === 'OPEN').length;
+    const pct = total > 0 ? Math.round((closeCount / total) * 100) : 0;
+
+    const targetItems = selectedMandKey
+      ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
+      : MANDATORY_CONFIG;
+
+    let mandPlan = 0;
+    let mandClose = 0;
+    let mandOpen = 0;
+
+    data.forEach(row => {
+      targetItems.forEach(item => {
+        const m = row.mandatory[item.key];
+        if (!m || !m.hasAnyValue) return;
+        mandPlan += 1;
+        if (m.status === "CLOSE") mandClose += 1;
+        else if (m.status === "OPEN") mandOpen += 1;
+      });
+    });
+
+    const mandPct = mandPlan > 0 ? Math.round((mandClose / mandPlan) * 100) : 0;
+
+    const sections = ['A2B', 'WHEEL', 'SUPPORT'];
+    const sectionBreakdown = sections.map(sec => {
+      const sRows = data.filter(d => d.section === sec);
+      const sClose = sRows.filter(d => d.status === 'CLOSE').length;
+      const sOpen = sRows.filter(d => d.status === 'OPEN').length;
+      const sTotal = sRows.length;
+      const sPct = sTotal > 0 ? Math.round((sClose / sTotal) * 100) : 0;
+      return { sec, close: sClose, open: sOpen, total: sTotal, pct: sPct };
+    });
+
+    const mandatoryBreakdown = MANDATORY_CONFIG.map(item => {
+      let mClose = 0;
+      let mOpen = 0;
+      data.forEach(row => {
+        const m = row.mandatory[item.key];
+        if (!m || !m.hasAnyValue) return;
+        if (m.status === "CLOSE") mClose += 1;
+        else if (m.status === "OPEN") mOpen += 1;
+      });
+      return { label: item.label, close: mClose, open: mOpen, total: mClose + mOpen };
+    });
+
+    const openUnits = data.filter(d => d.status !== 'CLOSE').map(row => {
+      const openMandItems = Object.values(row.mandatory)
+        .filter(m => m.hasAnyValue && m.status === "OPEN")
+        .map(m => m.actualVal && m.actualVal.toUpperCase() !== "PLANNING" ? `${m.label} (${m.actualVal})` : m.label);
+      return {
+        tgl: row.tgl,
+        unit: row.unit,
+        pit: row.pit,
+        model: row.model,
+        section: row.section,
+        ps: row.ps,
+        status: row.status || 'OPEN',
+        pendingItems: openMandItems.length ? openMandItems.join(", ") : "-"
+      };
+    });
+
+    return {
+      total, closeCount, openCount, pct,
+      mandPlan, mandClose, mandOpen, mandPct,
+      sectionBreakdown, mandatoryBreakdown, openUnits
+    };
+  }
+
+  function getActiveFilterDescription() {
+    const pitVal = document.getElementById('filterPit').value || "Semua PIT";
+    const secVal = document.getElementById('filterSection').value || "Semua Section";
+    const statVal = document.getElementById('filterStatus').value || "Semua Status PS";
+    const yearVal = document.getElementById('filterYear').value ? `Tahun ${document.getElementById('filterYear').value}` : "Semua Tahun";
+    const monthVal = document.getElementById('filterMonth').value ? formatMonthLabel(document.getElementById('filterMonth').value) : "Semua Bulan";
+    const dateMode = document.getElementById('filterDateMode').value;
+    const rawDateInput = document.getElementById('filterDateInput').value.trim();
+    const mandVal = document.getElementById('filterMandatory').value || "Semua Item Mandatory Aktif";
+
+    const dateDesc = rawDateInput
+      ? (dateMode === "cutoff" ? `Cut-Off s.d. ${rawDateInput}` : `Tanggal ${rawDateInput}`)
+      : "Semua Tanggal";
+
+    return { pitVal, secVal, statVal, yearVal, monthVal, dateDesc, mandVal, rawDateInput };
+  }
+
+  function buildWaReportText(data, selectedMandKey) {
+    const stats = computeSummaryStats(data, selectedMandKey);
+    const f = getActiveFilterDescription();
+
+    const secLines = stats.sectionBreakdown
+      .filter(s => s.total > 0 || !document.getElementById('filterSection').value)
+      .map(s => `• *${s.sec}* : ${s.close} Close / ${s.open} Open (Total ${s.total} — *${s.pct}%*)`)
+      .join("\n");
+
+    const openBySecMap = {};
+    stats.openUnits.forEach(u => {
+      const secKey = u.section || "LAINNYA";
+      if (!openBySecMap[secKey]) openBySecMap[secKey] = [];
+      openBySecMap[secKey].push(`${u.unit} (${u.ps || '-'})`);
+    });
+
+    const openUnitLines = stats.openUnits.length > 0
+      ? Object.entries(openBySecMap).map(([secKey, list]) => `• *${secKey}* : ${list.join(", ")}`).join("\n")
+      : "• Tidak ada unit OPEN";
+
+    const mandHighlights = stats.mandatoryBreakdown
+      .filter(m => m.total > 0)
+      .map(m => `${m.label}: ${m.close}/${m.total} Close`)
+      .join("; ");
+
+    return [
+      "*REPORT MONITORING PS & MANDATORY PROGRAM*",
+      `*${f.pitVal} — ${f.dateDesc}*`,
+      `_(Filter: ${f.secVal} | ${f.statVal} | ${f.yearVal} | ${f.monthVal} | ${f.mandVal})_`,
+      "",
+      "Berikut kami sampaikan update pencapaian Periodic Service (PS) dan Program Mandatory:",
+      "",
+      "*1. RINGKASAN PENCAPAIAN PS*",
+      `• Total Plan Unit : *${stats.total.toLocaleString('id-ID')} Unit*`,
+      `• Status CLOSE : *${stats.closeCount.toLocaleString('id-ID')} Unit*`,
+      `• Status OPEN : *${stats.openCount.toLocaleString('id-ID')} Unit*`,
+      `• Achievement PS : *${stats.pct}%*`,
+      "",
+      "*2. BREAKDOWN PER SECTION*",
+      secLines || "• Tidak ada data section",
+      "",
+      "*3. RINGKASAN MANDATORY AKTIF*",
+      `• Total Plan Item : *${stats.mandPlan.toLocaleString('id-ID')} Item*`,
+      `• Mandatory CLOSE : *${stats.mandClose.toLocaleString('id-ID')} Item*`,
+      `• Mandatory OPEN : *${stats.mandOpen.toLocaleString('id-ID')} Item*`,
+      `• Achievement Mandatory : *${stats.mandPct}%*`,
+      mandHighlights ? `_(Rincian: ${mandHighlights})_` : "",
+      "",
+      `*4. UNIT STATUS OPEN (PRIORITAS FOLLOW UP — ${stats.openUnits.length} UNIT)*`,
+      openUnitLines,
+      "",
+      "Detail lengkap per unit terlampir pada file PDF.",
+      "Terima kasih atas koordinasi dan support-nya."
+    ].filter(line => line !== "").join("\n");
+  }
+
+  function showToast(message, isError) {
+    const toastEl = document.getElementById('copyToast');
+    toastEl.classList.remove('text-bg-success', 'text-bg-danger');
+    toastEl.classList.add(isError ? 'text-bg-danger' : 'text-bg-success');
+    document.getElementById('copyToastMsg').innerText = message;
+    const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2500 });
+    toast.show();
+  }
+
+  function copyWaReport() {
+    const mandVal = document.getElementById('filterMandatory').value;
+    const text = buildWaReportText(currentFilteredData, mandVal);
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("Report WA berhasil disalin ke clipboard!", false);
+      }).catch(() => {
+        fallbackCopyText(text);
+      });
+    } else {
+      fallbackCopyText(text);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("Report WA berhasil disalin ke clipboard!", false);
+    } catch (e) {
+      alert("Gagal menyalin otomatis. Silakan salin teks berikut:\n\n" + text);
+    }
+    document.body.removeChild(ta);
+  }
+
+  function ensureSpaceForBlock(doc, yPos, neededHeight, marginX, pageHeight) {
+    if (yPos + neededHeight > pageHeight - 14) {
+      doc.addPage();
+      return 16;
+    }
+    return yPos;
+  }
+
+  function downloadPdfReport() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      showToast("Library jsPDF belum termuat. Cek koneksi internet lalu coba lagi.", true);
+      return;
     }
 
-    function upsertChart(key, canvasId, cfg) {
-      if (charts[key]) charts[key].destroy();
-      charts[key] = new Chart(document.getElementById(canvasId), cfg);
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const mandVal = document.getElementById('filterMandatory').value;
+    const stats = computeSummaryStats(currentFilteredData, mandVal);
+    const f = getActiveFilterDescription();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const marginX = 12;
+    const contentWidth = pageWidth - marginX * 2;
+
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, pageWidth, 24, 'F');
+    doc.setFillColor(234, 179, 8);
+    doc.rect(0, 24, pageWidth, 1.5, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text("LAPORAN MONITORING PS & MANDATORY PROGRAM", marginX, 11);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(203, 213, 225);
+    doc.text(
+      `Filter: ${f.pitVal} | ${f.dateDesc} | ${f.secVal} | ${f.statVal} | Dicetak: ${new Date().toLocaleString('id-ID')}`,
+      marginX,
+      18.5
+    );
+
+    let yPos = 31;
+
+    // 1. Ringkasan KPI
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("1. Ringkasan Pencapaian Utama (KPI)", marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
+      bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
+      head: [["Total Plan Unit (PS)", "Status PS Close", "Status PS Open", "Achievement PS"]],
+      body: [[
+        stats.total.toLocaleString('id-ID'),
+        stats.closeCount.toLocaleString('id-ID'),
+        stats.openCount.toLocaleString('id-ID'),
+        `${stats.pct}%`
+      ]]
+    });
+
+    yPos = doc.lastAutoTable.finalY + 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [88, 28, 135], fontSize: 8, halign: 'center' },
+      bodyStyles: { fontSize: 9.5, fontStyle: 'bold', halign: 'center' },
+      head: [["Mandatory Plan (Aktif)", "Mandatory Close / Done", "Mandatory Open / Plan", "Achievement Mandatory"]],
+      body: [[
+        stats.mandPlan.toLocaleString('id-ID'),
+        stats.mandClose.toLocaleString('id-ID'),
+        stats.mandOpen.toLocaleString('id-ID'),
+        `${stats.mandPct}%`
+      ]]
+    });
+
+    yPos = doc.lastAutoTable.finalY + 7;
+
+    // 2. Breakdown per Section
+    yPos = ensureSpaceForBlock(doc, yPos, 45, marginX, pageHeight);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("2. Breakdown PS per Section", marginX, yPos);
+    yPos += 3;
+
+    const secBody = stats.sectionBreakdown.map(s => [s.sec, s.close, s.open, s.total, `${s.pct}%`]);
+    secBody.push(["TOTAL", stats.closeCount, stats.openCount, stats.total, `${stats.pct}%`]);
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
+      styles: { fontSize: 8.2, cellPadding: 2.2 },
+      columnStyles: {
+        0: { halign: 'left', fontStyle: 'bold' },
+        1: { halign: 'center' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center' }
+      },
+      head: [["Section", "Close", "Open", "Total Plan", "Achv (%)"]],
+      body: secBody
+    });
+
+    yPos = doc.lastAutoTable.finalY + 7;
+
+    // 3. Pencapaian Item Mandatory Aktif
+    yPos = ensureSpaceForBlock(doc, yPos, 65, marginX, pageHeight);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text("3. Pencapaian Item Mandatory Aktif", marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], fontSize: 8, halign: 'center' },
+      styles: { fontSize: 8.2, cellPadding: 2.2 },
+      columnStyles: {
+        0: { halign: 'left', fontStyle: 'bold' },
+        1: { halign: 'center' },
+        2: { halign: 'center' },
+        3: { halign: 'center' }
+      },
+      head: [["Item Mandatory", "Close", "Open", "Total"]],
+      body: stats.mandatoryBreakdown.map(m => [m.label, m.close, m.open, m.total])
+    });
+
+    yPos = doc.lastAutoTable.finalY + 8;
+
+    // 4. Visualisasi Grafik dari Sistem
+    const chartCaptures = [
+      { title: "Perbandingan Status PS vs PSCS", instance: chartStatusInstance, h: 52 },
+      { title: "Jumlah Plan per Section (A2B / WHEEL / SUPPORT)", instance: chartSectionInstance, h: 52 },
+      { title: "Total PS per PIT", instance: chartPitInstance, h: 52 },
+      { title: "Monitoring Pencapaian per Item Mandatory Aktif", instance: chartMandatoryInstance, h: 66 }
+    ].filter(item => item.instance && typeof item.instance.toBase64Image === 'function');
+
+    if (chartCaptures.length > 0) {
+      yPos = ensureSpaceForBlock(doc, yPos, 62, marginX, pageHeight);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.text("4. Grafik Monitoring (Sesuai Tampilan Sistem)", marginX, yPos);
+      yPos += 4;
+
+      const gap = 4;
+      const halfW = (contentWidth - gap) / 2;
+
+      for (let i = 0; i < 3; i += 2) {
+        const leftChart = chartCaptures[i];
+        const rightChart = chartCaptures[i + 1];
+        const rowH = Math.max(leftChart ? leftChart.h : 0, rightChart ? rightChart.h : 0) + 7;
+        yPos = ensureSpaceForBlock(doc, yPos, rowH, marginX, pageHeight);
+
+        if (leftChart) {
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(leftChart.title, marginX, yPos + 3.5);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(marginX, yPos + 5, halfW, leftChart.h);
+          doc.addImage(leftChart.instance.toBase64Image('image/png', 1), 'PNG', marginX + 1, yPos + 6, halfW - 2, leftChart.h - 2);
+        }
+
+        if (rightChart) {
+          const rx = marginX + halfW + gap;
+          doc.setFontSize(8);
+          doc.setFont('helvetica', 'bold');
+          doc.text(rightChart.title, rx, yPos + 3.5);
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(rx, yPos + 5, halfW, rightChart.h);
+          doc.addImage(rightChart.instance.toBase64Image('image/png', 1), 'PNG', rx + 1, yPos + 6, halfW - 2, rightChart.h - 2);
+        }
+
+        yPos += rowH + 3;
+      }
+
+      const mandChart = chartCaptures[3];
+      if (mandChart) {
+        const mandBlockH = mandChart.h + 8;
+        yPos = ensureSpaceForBlock(doc, yPos, mandBlockH, marginX, pageHeight);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'bold');
+        doc.text(mandChart.title, marginX, yPos + 3.5);
+        doc.setDrawColor(203, 213, 225);
+        doc.rect(marginX, yPos + 5, contentWidth, mandChart.h);
+        doc.addImage(mandChart.instance.toBase64Image('image/png', 1), 'PNG', marginX + 1, yPos + 6, contentWidth - 2, mandChart.h - 2);
+        yPos += mandBlockH + 4;
+      }
     }
 
-    function renderMainCharts(rows, mandKey) {
-      document.getElementById("mandChartTotalNote").textContent = `Total Unit Terfilter: ${rows.length}`;
-      upsertChart("status", "chartStatus", {
-        type: "bar",
-        data: {
-          labels: ["STATUS PS", "STATUS PSCS"],
-          datasets: [
-            { label: "CLOSE", data: [rows.filter(r => r.status === "CLOSE").length, rows.filter(r => r.pscs === "CLOSE").length], backgroundColor: "#198754" },
-            { label: "OPEN", data: [rows.filter(r => r.status === "OPEN").length, rows.filter(r => r.pscs === "OPEN").length], backgroundColor: "#dc3545" }
-          ]
+    // 5. Daftar Unit Status OPEN
+    yPos = ensureSpaceForBlock(doc, yPos, 24, marginX, pageHeight);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text(`5. Daftar Unit Status OPEN (${stats.openUnits.length} Unit)`, marginX, yPos);
+    yPos += 3;
+
+    doc.autoTable({
+      startY: yPos,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      headStyles: { fillColor: [185, 28, 28], fontSize: 8, halign: 'center' },
+      bodyStyles: { fontSize: 7.8 },
+      columnStyles: {
+        0: { halign: 'center', fontStyle: 'bold' },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center', fontStyle: 'bold' }
+      },
+      head: [["Unit", "Model", "Section", "PS Tipe", "Status", "Item Mandatory Belum Close"]],
+      body: stats.openUnits.length > 0
+        ? stats.openUnits.map(u => [u.unit, u.model, u.section, u.ps, u.status, u.pendingItems])
+        : [["-", "Tidak ada unit berstatus OPEN sesuai filter aktif", "", "", "", ""]]
+    });
+
+    const safePit = f.pitVal.replace(/\s+/g, "_");
+    const safeDate = (f.rawDateInput || "SemuaTanggal").replace(/[^A-Za-z0-9-]/g, "");
+    doc.save(`Report_Monitoring_${safePit}_${safeDate}.pdf`);
+    showToast("File PDF berhasil diunduh!", false);
+  }
+
+  function updateKPI(data, selectedMandKey) {
+    const stats = computeSummaryStats(data, selectedMandKey);
+
+    document.getElementById('kpiTotal').innerText = stats.total.toLocaleString('id-ID');
+    document.getElementById('kpiClose').innerText = stats.closeCount.toLocaleString('id-ID');
+    document.getElementById('kpiOpen').innerText = stats.openCount.toLocaleString('id-ID');
+    document.getElementById('kpiPct').innerText = stats.pct + '%';
+
+    document.getElementById('kpiMandTitle').innerText = selectedMandKey
+      ? `MANDATORY PLAN (${selectedMandKey})`
+      : "MANDATORY PLAN (ITEM AKTIF)";
+    document.getElementById('kpiMandPlan').innerText = stats.mandPlan.toLocaleString('id-ID');
+    document.getElementById('kpiMandClose').innerText = stats.mandClose.toLocaleString('id-ID');
+    document.getElementById('kpiMandOpen').innerText = stats.mandOpen.toLocaleString('id-ID');
+    document.getElementById('kpiMandPct').innerText = stats.mandPct + '%';
+  }
+
+  function updateCharts(data, selectedMandKey) {
+    const totalFilteredUnits = data.length;
+    document.getElementById('mandChartTotalNote').innerText =
+      `Total Semua Unit Terfilter: ${totalFilteredUnits.toLocaleString('id-ID')}`;
+
+    const psClose = data.filter(d => d.status === 'CLOSE').length;
+    const psOpen = data.filter(d => d.status === 'OPEN').length;
+    const pscsClose = data.filter(d => d.pscs === 'CLOSE').length;
+    const pscsOpen = data.filter(d => d.pscs === 'OPEN').length;
+    const maxStatusVal = Math.max(psClose, psOpen, pscsClose, pscsOpen, 5);
+
+    if (chartStatusInstance) chartStatusInstance.destroy();
+    chartStatusInstance = new Chart(document.getElementById('chartStatus'), {
+      type: 'bar',
+      data: {
+        labels: ['STATUS PS', 'STATUS PSCS'],
+        datasets: [
+          { label: 'CLOSE', data: [psClose, pscsClose], backgroundColor: '#198754', borderRadius: 4 },
+          { label: 'OPEN', data: [psOpen, pscsOpen], backgroundColor: '#dc3545', borderRadius: 4 }
+        ]
+      },
+      plugins: [barDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, suggestedMax: Math.ceil(maxStatusVal * 1.15) } }
+      }
+    });
+
+    const sections = ['A2B', 'WHEEL', 'SUPPORT'];
+    const secClose = sections.map(s => data.filter(d => d.section === s && d.status === 'CLOSE').length);
+    const secOpen = sections.map(s => data.filter(d => d.section === s && d.status === 'OPEN').length);
+    const maxSecVal = Math.max(...secClose, ...secOpen, 5);
+
+    if (chartSectionInstance) chartSectionInstance.destroy();
+    chartSectionInstance = new Chart(document.getElementById('chartSection'), {
+      type: 'bar',
+      data: {
+        labels: sections,
+        datasets: [
+          { label: 'CLOSE', data: secClose, backgroundColor: '#0d6efd', borderRadius: 4 },
+          { label: 'OPEN', data: secOpen, backgroundColor: '#ffc107', borderRadius: 4 }
+        ]
+      },
+      plugins: [barDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 18 } },
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, suggestedMax: Math.ceil(maxSecVal * 1.15) } }
+      }
+    });
+
+    const pits = ['BLP', 'STK', 'HRM'];
+    const pitTotalPs = pits.map(p => data.filter(d => d.pit === p).length);
+
+    if (chartPitInstance) chartPitInstance.destroy();
+    chartPitInstance = new Chart(document.getElementById('chartPit'), {
+      type: 'doughnut',
+      data: {
+        labels: pits,
+        datasets: [{
+          label: 'Total PS',
+          data: pitTotalPs,
+          backgroundColor: ['#0d6efd', '#198754', '#fd7e14']
+        }]
+      },
+      plugins: [doughnutDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return `${ctx.label}: ${Number(ctx.raw || 0).toLocaleString('id-ID')} PS`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const chartItems = selectedMandKey
+      ? MANDATORY_CONFIG.filter(c => c.key === selectedMandKey)
+      : MANDATORY_CONFIG;
+
+    const mandLabels = chartItems.map(c => c.label);
+    const mandCloseSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "CLOSE").length
+    );
+    const mandOpenSeries = chartItems.map(item =>
+      data.filter(row => row.mandatory[item.key] && row.mandatory[item.key].status === "OPEN").length
+    );
+    const maxMandVal = Math.max(...mandCloseSeries, ...mandOpenSeries, 5);
+
+    if (chartMandatoryInstance) chartMandatoryInstance.destroy();
+    chartMandatoryInstance = new Chart(document.getElementById('chartMandatory'), {
+      type: 'bar',
+      data: {
+        labels: mandLabels,
+        datasets: [
+          {
+            label: 'CLOSE / DONE',
+            data: mandCloseSeries,
+            backgroundColor: '#198754',
+            borderColor: '#157347',
+            borderWidth: 1,
+            borderRadius: 4,
+            totalRef: totalFilteredUnits,
+            showPctOfTotal: false
+          },
+          {
+            label: 'OPEN PLANNING',
+            data: mandOpenSeries,
+            backgroundColor: '#dc3545',
+            borderColor: '#bb2d3b',
+            borderWidth: 1,
+            borderRadius: 4,
+            totalRef: totalFilteredUnits,
+            showPctOfTotal: false
+          }
+        ]
+      },
+      plugins: [barDataLabelsPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const val = Number(ctx.raw || 0);
+                return `${ctx.dataset.label}: ${val.toLocaleString('id-ID')}`;
+              }
+            }
+          }
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-      });
-      upsertChart("section", "chartSection", {
-        type: "bar",
-        data: {
-          labels: SECTIONS,
-          datasets: [
-            { label: "CLOSE", data: SECTIONS.map(s => rows.filter(r => r.section === s && r.status === "CLOSE").length), backgroundColor: "#0d6efd" },
-            { label: "OPEN", data: SECTIONS.map(s => rows.filter(r => r.section === s && r.status === "OPEN").length), backgroundColor: "#ffc107" }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-      });
-      const pits = ["BLP", "STK", "HRM"];
-      upsertChart("pit", "chartPit", {
-        type: "doughnut",
-        data: { labels: pits, datasets: [{ data: pits.map(p => rows.filter(r => r.pit === p).length), backgroundColor: ["#0d6efd", "#198754", "#fd7e14"] }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-      });
-      const items = mandKey ? MANDATORY_CONFIG.filter(m => m.key === mandKey) : MANDATORY_CONFIG;
-      upsertChart("mand", "chartMandatory", {
-        type: "bar",
-        data: {
-          labels: items.map(m => m.label),
-          datasets: [
-            { label: "CLOSE", data: items.map(m => rows.filter(r => r.mandatory[m.key]?.status === "CLOSE").length), backgroundColor: "#198754" },
-            { label: "OPEN", data: items.map(m => rows.filter(r => r.mandatory[m.key]?.status === "OPEN").length), backgroundColor: "#dc3545" }
-          ]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
-      });
+        scales: {
+          x: { ticks: { maxRotation: 35, minRotation: 0, font: { size: 10, weight: 'bold' } } },
+          y: { beginAtZero: true, suggestedMax: Math.ceil(maxMandVal * 1.15) }
+        }
+      }
+    });
+  }
+
+  function renderTable(rows, selectedMandKey) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-3">Tidak ada data yang cocok dengan filter.</td></tr>';
+      return;
     }
 
-    function renderMainTable(rows, mandKey) {
-      document.getElementById("mainRowCount").textContent = rows.length;
-      const tbody = document.getElementById("tableBody");
-      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">Tidak ada data.</td></tr>`; return; }
-      tbody.innerHTML = rows.map(r => {
-        const entries = Object.entries(r.mandatory || {});
-        const badges = entries.map(([k, v]) => `<span class="${v.status === "CLOSE" ? "badge-close" : "badge-open"} me-1 mb-1">${k}: ${v.status}</span>`).join("") || "-";
-        const detail = mandKey ? (r.mandatory[mandKey]?.summaryText || "-") : entries.map(([k, v]) => `${k} (${v.summaryText || v.status})`).join("<br>") || "-";
-        return `<tr>
-          <td>${r.tgl}</td><td class="fw-bold">${r.unit}</td><td>${r.pit}</td><td>${r.model}</td><td>${r.section}</td><td>${r.ps}</td>
-          <td><span class="${r.status === "CLOSE" ? "badge-close" : "badge-open"}">${r.status}</span></td>
-          <td><span class="${r.pscs === "CLOSE" ? "badge-close" : "badge-open"}">${r.pscs}</span></td>
-          <td>${r.action || "-"}</td><td>${badges}</td><td>${detail}</td>
-        </tr>`;
-      }).join("");
-    }
+    rows.forEach(r => {
+      const badgeStatus = r.status === 'CLOSE' ? 'badge-close' : 'badge-open';
+      const badgePscs = r.pscs === 'CLOSE' ? 'badge-close' : 'badge-open';
 
-    function resetMainFilters() {
-      ["filterPit","filterSection","filterMonth","filterDateInput","filterDatePicker","filterMandKey"].forEach(id => document.getElementById(id).value = "");
-      document.getElementById("filterDateMode").value = "exact";
-      applyMainFilters();
-    }
+      const activeItems = Object.values(r.mandatory).filter(m => m.hasAnyValue);
+      const summaryBadges = activeItems.length > 0
+        ? activeItems.map(m => {
+            const cls = m.status === "CLOSE" ? "badge-close" : "badge-open";
+            return `<span class="${cls} d-inline-block mb-1 me-1" title="${m.summaryText}">${m.label}: ${m.status}</span>`;
+          }).join("")
+        : '<span class="text-muted">-</span>';
 
-    function copyWa() {
-      const rows = getMainFiltered();
-      const openRows = rows.filter(r => Object.values(r.mandatory || {}).some(v => v.status !== "CLOSE"));
-      const txt = `*REKAP MANDATORY SITE MHU*\nTotal Unit: ${rows.length} | Unit OPEN: ${openRows.length}\n` +
-        openRows.map(r => `- ${r.unit} (${r.pit}/${r.section}): ${Object.entries(r.mandatory).filter(([,v]) => v.status !== "CLOSE").map(([k]) => k).join(", ")}`).join("\n");
-      navigator.clipboard?.writeText(txt);
-      alert("Ringkasan WA disalin.");
-    }
+      let selectedDetailText = "-";
+      if (selectedMandKey && r.mandatory[selectedMandKey]) {
+        const mSel = r.mandatory[selectedMandKey];
+        selectedDetailText = mSel.hasAnyValue ? (mSel.summaryText || mSel.status) : "-";
+      } else if (activeItems.length > 0) {
+        selectedDetailText = activeItems.map(m => `<strong>${m.label}</strong> (${m.summaryText || m.status})`).join("<br>");
+      }
 
-    function downloadPdf() {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "landscape" });
-      doc.setFontSize(13);
-      doc.text("Report Monitoring Mandatory - Site MHU", 14, 15);
-      const rows = getMainFiltered().map(r => [r.tgl, r.unit, r.pit, r.model, r.section, r.ps, r.status, r.pscs]);
-      doc.autoTable({ startY: 22, head: [["TGL","UNIT","PIT","MODEL","SECTION","PS","STATUS","PSCS"]], body: rows });
-      doc.save("Report_Monitoring_MHU.pdf");
-    }
-
-    function renderWeekly() {
-      weeklyCharts.forEach(c => c.destroy());
-      weeklyCharts = [];
-      const pit = document.getElementById("weeklyPit").value;
-      const start = document.getElementById("weeklyStart").value;
-      const end = document.getElementById("weeklyEnd").value;
-      document.getElementById("weeklyTitle").textContent = `DASHBOARD MAINTENANCE PROGRAM SITE MHU - ${pit === "ALL" ? "SEMUA PIT" : "PIT " + pit}`;
-      document.getElementById("weeklyOverallTitle").textContent = `OVERALL ACHIEVEMENT MAINTENANCE PROGRAM - ${pit === "ALL" ? "SEMUA PIT" : "PIT " + pit}`;
-
-      const rows = ALL_DATA.filter(r => {
-        if (pit !== "ALL" && r.pit !== pit) return false;
-        if (start && r.tgl < start) return false;
-        if (end && r.tgl > end) return false;
-        return true;
-      });
-
-      const secGrid = document.getElementById("weeklySectionsGrid");
-      const ovGrid = document.getElementById("weeklyOverallGrid");
-      secGrid.innerHTML = ""; ovGrid.innerHTML = "";
-      const openUnits = [];
-
-      SECTIONS.forEach(sec => {
-        const sRows = rows.filter(r => r.section === sec);
-        let ovPlan = 0, ovClose = 0, ovOpen = 0, cards = "";
-        MANDATORY_CONFIG.forEach((m, idx) => {
-          let plan = 0, close = 0, open = 0;
-          sRows.forEach(r => { const st = r.mandatory?.[m.key]?.status; if (st) { plan++; if (st === "CLOSE") close++; else open++; } });
-          ovPlan += plan; ovClose += close; ovOpen += open;
-          const pct = plan ? Math.round((close / plan) * 100) + "%" : "-";
-          const cid = `w_${sec}_${idx}`;
-          cards += `<div class="w-card"><div class="w-card-header"><div class="title">WTD ${m.label}</div><div class="badge-op">Open</div></div><div class="w-card-body"><div class="w-stats"><div class="row-line"><span>Plan</span><strong>${plan}</strong></div><div class="row-line"><span>Close</span><strong>${close}</strong></div><div class="row-line"><span>Open</span><strong>${open}</strong></div></div><div class="donut-box"><canvas id="${cid}"></canvas><div class="donut-lbl">${pct}</div></div></div></div>`;
-        });
-        secGrid.innerHTML += `<div><div class="section-header">Summary weekly maintenance program ${sec}</div><div class="cards-grid">${cards}</div></div>`;
-        const ovPct = ovPlan ? Math.round((ovClose / ovPlan) * 100) + "%" : "-";
-        const ocid = `w_ov_${sec}`;
-        ovGrid.innerHTML += `<div class="overall-card"><div><div class="fw-bold small mb-1">OVERALL ACHIEVEMENT ${sec}</div><div class="line"><span>PLAN</span><strong>${ovPlan}</strong></div><div class="line"><span>CLOSE</span><strong>${ovClose}</strong></div><div class="line"><span>OPEN</span><strong>${ovOpen}</strong></div></div><div class="donut-box" style="width:76px;height:76px;"><canvas id="${ocid}"></canvas><div class="donut-lbl">${ovPct}</div></div></div>`;
-
-        sRows.forEach(r => {
-          const pend = Object.entries(r.mandatory || {}).filter(([,v]) => v.status !== "CLOSE").map(([k]) => k);
-          if (pend.length) openUnits.push({ ...r, pend });
-        });
-      });
-
-      SECTIONS.forEach(sec => {
-        const sRows = rows.filter(r => r.section === sec);
-        let ovC = 0, ovO = 0;
-        MANDATORY_CONFIG.forEach((m, idx) => {
-          let c = 0, o = 0;
-          sRows.forEach(r => { const st = r.mandatory?.[m.key]?.status; if (st) { if (st === "CLOSE") c++; else o++; } });
-          ovC += c; ovO += o;
-          makeDonut(`w_${sec}_${idx}`, c, o);
-        });
-        makeDonut(`w_ov_${sec}`, ovC, ovO);
-      });
-
-      document.getElementById("weeklyOpenCount").textContent = openUnits.length;
-      document.getElementById("weeklyOpenBody").innerHTML = openUnits.length
-        ? openUnits.map(u => `<tr><td>${u.tgl}</td><td class="fw-bold">${u.unit}</td><td>${u.pit}</td><td>${u.section}</td><td>${u.model}</td><td>${u.ps}</td><td>${u.pend.map(p => `<span class="badge-open me-1">${p}</span>`).join("")}</td></tr>`).join("")
-        : `<tr><td colspan="7" class="text-center text-muted">Semua unit CLOSE.</td></tr>`;
-    }
-
-    function makeDonut(id, c, o) {
-      const tot = c + o;
-      weeklyCharts.push(new Chart(document.getElementById(id), {
-        type: "doughnut",
-        data: { datasets: [{ data: tot ? [c, o] : [1], backgroundColor: tot ? ["#4f7df3", "#e05a47"] : ["#e5e7eb"], borderWidth: 0 }] },
-        options: { cutout: "70%", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: tot > 0 } } }
-      }));
-    }
-
-    function resetWeeklyFilters() {
-      document.getElementById("weeklyPit").value = "ALL";
-      document.getElementById("weeklyStart").value = "";
-      document.getElementById("weeklyEnd").value = "";
-      renderWeekly();
-    }
-
-    initSelectors();
-    applyMainFilters();
-    if (CSV_URL) {
-      Papa.parse(CSV_URL, { download: true, header: true, complete: res => {
-        if (!res.data?.length) return;
-        ALL_DATA = res.data.filter(r => r.UNIT || r.unit).map(r => {
-          const mandatory = {};
-          MANDATORY_CONFIG.forEach(m => {
-            const raw = String(r[m.key] || "").trim();
-            if (raw) mandatory[m.key] = { status: raw.toUpperCase().includes("CLOSE") ? "CLOSE" : "OPEN", summaryText: raw };
-          });
-          return {
-            tgl: (r.TGL || r.tgl || "").slice(0, 10),
-            unit: r.UNIT || r.unit || "",
-            pit: (r.PIT || r.pit || "").toUpperCase(),
-            model: r.MODEL || r.model || "",
-            section: (r.SECTION || r.section || "").toUpperCase(),
-            ps: r.PS || r["PS TIPE"] || "",
-            status: (r.STATUS || "OPEN").toUpperCase(),
-            pscs: (r.PSCS || "OPEN").toUpperCase(),
-            action: r.ACTION || "",
-            mandatory
-          };
-        });
-        initSelectors();
-        applyMainFilters();
-        if (activeMenu === "weekly") renderWeekly();
-      }});
-    }
-  </script>
+      tbody.innerHTML += `
+        <tr>
+          <td class="text-nowrap ps-3">${r.tgl}</td>
+          <td class="fw-bold text-nowrap">${r.unit}</td>
+          <td>${r.pit}</td>
+          <td class="text-nowrap">${r.model}</td>
+          <td>${r.section}</td>
+          <td>${r.ps}</td>
+          <td><span class="${badgeStatus}">${r.status || '-'}</span></td>
+          <td><span class="${badgePscs}">${r.pscs || '-'}</span></td>
+          <td>${r.action}</td>
+          <td style="min-width: 240px;">${summaryBadges}</td>
+          <td class="pe-3" style="min-width: 220px;">${selectedDetailText}</td>
+        </tr>
+      `;
+    });
+  }
+</script>
 </body>
 </html>
